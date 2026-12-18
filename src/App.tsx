@@ -1,0 +1,495 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  BookOpen,
+  CheckCircle2,
+  Home,
+  Languages,
+  Menu,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  RotateCcw,
+  Search,
+  Sparkles,
+  Sun,
+  X,
+} from 'lucide-react';
+import { ALL_UNITS } from './data';
+import type { LessonTab } from './types/curriculum';
+import { useProgress } from './hooks/useProgress';
+import { useSpeech } from './hooks/useSpeech';
+import { BrandLogo } from './components/BrandLogo';
+import { Dashboard } from './components/Dashboard';
+import { UnitStudio } from './components/UnitStudio';
+import { VocabBankView } from './components/VocabBankView';
+import { GrammarHubView } from './components/GrammarHubView';
+import { SearchModal } from './components/SearchModal';
+import { TRACKABLE_TABS } from './utils/themeColors';
+
+type AppRoute =
+  | { view: 'dashboard' }
+  | { view: 'vocab-bank' }
+  | { view: 'grammar-hub' }
+  | { view: 'unit'; unitId: string; tab: LessonTab };
+
+const VALID_TABS: LessonTab[] = [
+  'overview',
+  'vocab',
+  'grammar',
+  'reading',
+  'listening',
+  'speaking',
+  'writing',
+  'review',
+];
+
+function parseHash(): AppRoute {
+  const raw = window.location.hash.replace(/^#\/?/, '').trim();
+  if (!raw) return { view: 'dashboard' };
+  if (raw === 'vocab') return { view: 'vocab-bank' };
+  if (raw === 'grammar') return { view: 'grammar-hub' };
+  const [unitId, maybeTab] = raw.split('/');
+  const exists = ALL_UNITS.some((u) => u.id === unitId);
+  if (exists) {
+    const tab = VALID_TABS.includes(maybeTab as LessonTab) ? (maybeTab as LessonTab) : 'overview';
+    return { view: 'unit', unitId, tab };
+  }
+  return { view: 'dashboard' };
+}
+
+function routeToHash(route: AppRoute): string {
+  if (route.view === 'dashboard') return '#/';
+  if (route.view === 'vocab-bank') return '#/vocab';
+  if (route.view === 'grammar-hub') return '#/grammar';
+  return `#/${route.unitId}/${route.tab}`;
+}
+
+export default function App() {
+  const {
+    progress,
+    toggleTheme,
+    setLastVisited,
+    toggleLessonComplete,
+    recordExerciseScore,
+    setVocabMastery,
+    toggleBookmark,
+    saveNote,
+    saveWritingDraft,
+    resetProgress,
+  } = useProgress();
+
+  const speech = useSpeech();
+
+  const [route, setRoute] = useState<AppRoute>(parseHash);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [sessionNonce, setSessionNonce] = useState(0);
+
+  const navigate = useCallback(
+    (next: AppRoute) => {
+      speech.stop();
+      setRoute(next);
+      setMobileDrawerOpen(false);
+      const nextHash = routeToHash(next);
+      if (window.location.hash !== nextHash) {
+        window.history.replaceState(null, '', nextHash);
+      }
+      if (next.view === 'unit') {
+        setLastVisited(next.unitId, next.tab);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [speech, setLastVisited],
+  );
+
+  useEffect(() => {
+    const onHashChange = () => {
+      speech.stop();
+      setRoute(parseHash());
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [speech]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((o) => !o);
+      } else if (e.key === 'Escape') {
+        setMobileDrawerOpen(false);
+        setSearchOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  // Prevent background page scroll while mobile drawer is open
+  useEffect(() => {
+    if (mobileDrawerOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [mobileDrawerOpen]);
+
+  const handleResetSession = () => {
+    speech.stop();
+    resetProgress();
+    setSessionNonce((n) => n + 1);
+  };
+
+  const activeUnit =
+    route.view === 'unit'
+      ? ALL_UNITS.find((u) => u.id === route.unitId) || ALL_UNITS[0]
+      : null;
+
+  const activeUnitIdx = activeUnit ? ALL_UNITS.findIndex((u) => u.id === activeUnit.id) : -1;
+  const viewKey =
+    route.view === 'unit' ? `${sessionNonce}-${route.unitId}` : `${sessionNonce}-${route.view}`;
+
+  const sidebarContent = (
+    <>
+      {/* Primary Navigation */}
+      <nav className="space-y-0.5">
+        {[
+          { id: 'dashboard' as const, label: 'Tổng quan khóa học', icon: Home },
+          { id: 'vocab-bank' as const, label: 'Kho Từ vựng', icon: Languages },
+          { id: 'grammar-hub' as const, label: 'Sổ tay Ngữ pháp', icon: BookOpen },
+        ].map((item) => {
+          const Icon = item.icon;
+          const active = route.view === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => navigate({ view: item.id })}
+              className={`relative flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13.5px] transition active:scale-[0.98] ${
+                active
+                  ? 'bg-white font-semibold text-stone-900 shadow-[0_1px_2px_rgba(28,25,23,0.06)] ring-1 ring-stone-200/80 dark:bg-white/[0.09] dark:text-white dark:ring-white/10'
+                  : 'font-medium text-stone-700 hover:bg-stone-200/50 hover:text-stone-900 dark:text-stone-300 dark:hover:bg-white/[0.05] dark:hover:text-white'
+              }`}
+            >
+              <Icon
+                className={`h-4 w-4 shrink-0 ${
+                  active ? 'text-[#1e3a5f] dark:text-teal-400' : 'text-stone-400 dark:text-stone-500'
+                }`}
+              />
+              <span className="truncate">{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* 10 Units Directory */}
+      <div className="mt-6">
+        <p className="px-3 text-[11px] font-semibold tracking-wider text-stone-500 uppercase dark:text-stone-400">
+          Giáo trình 10 Units
+        </p>
+        <div className="mt-2 space-y-0.5">
+          {ALL_UNITS.map((u) => {
+            const isActive = route.view === 'unit' && route.unitId === u.id;
+            const doneCount = TRACKABLE_TABS.filter(
+              (t) => progress.completedLessons[`${u.id}:${t}`],
+            ).length;
+            const isComplete = doneCount === TRACKABLE_TABS.length;
+            return (
+              <button
+                key={u.id}
+                type="button"
+                onClick={() => navigate({ view: 'unit', unitId: u.id, tab: 'overview' })}
+                className={`group flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition active:scale-[0.99] ${
+                  isActive
+                    ? 'bg-white text-stone-900 shadow-[0_1px_2px_rgba(28,25,23,0.06)] ring-1 ring-stone-200/80 dark:bg-white/[0.09] dark:text-white dark:ring-white/10'
+                    : 'text-stone-700 hover:bg-stone-200/50 hover:text-stone-900 dark:text-stone-300 dark:hover:bg-white/[0.05] dark:hover:text-white'
+                }`}
+              >
+                <span
+                  className={`w-5 shrink-0 font-mono text-[11px] font-semibold ${
+                    isComplete
+                      ? 'text-teal-600 dark:text-teal-400'
+                      : isActive
+                        ? 'text-[#1e3a5f] dark:text-teal-400'
+                        : 'text-stone-400 dark:text-stone-500'
+                  }`}
+                >
+                  {isComplete ? (
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                  ) : (
+                    String(u.number).padStart(2, '0')
+                  )}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p
+                    className={`truncate text-[13.5px] ${
+                      isActive
+                        ? 'font-semibold text-stone-900 dark:text-white'
+                        : 'font-medium text-stone-800 dark:text-stone-200'
+                    }`}
+                  >
+                    {u.title}
+                  </p>
+                  <p className="truncate text-xs text-stone-500 dark:text-stone-400">
+                    {u.titleVi}
+                  </p>
+                </div>
+                {doneCount > 0 && !isComplete && (
+                  <span className="font-mono text-[11px] text-stone-500 dark:text-stone-400">
+                    {doneCount}/7
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Subtle Session Note */}
+      <div className="mt-6 border-t border-stone-200/80 pt-4 text-xs leading-relaxed text-stone-600 dark:border-white/[0.08] dark:text-stone-300">
+        <p className="font-semibold text-stone-800 dark:text-stone-100">Chế độ tương tác lớp học</p>
+        <p className="mt-1">
+          Làm bài &amp; ghi chú trực tiếp. Tải lại trang (F5) để làm mới toàn bộ bài làm.
+        </p>
+      </div>
+    </>
+  );
+
+  return (
+    <div className="min-h-screen bg-[#faf8f5] text-stone-900 transition-colors duration-200 dark:bg-[#111317] dark:text-[#edece8]">
+      {/* Refined Sticky Header */}
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-stone-200/80 bg-[#faf8f5]/90 px-3 backdrop-blur-md sm:px-5 lg:px-6 dark:border-white/[0.07] dark:bg-[#111317]/90">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          {/* Mobile Drawer Trigger */}
+          <button
+            type="button"
+            onClick={() => setMobileDrawerOpen(true)}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-stone-600 transition hover:bg-stone-200/70 active:scale-95 lg:hidden dark:text-stone-300 dark:hover:bg-white/[0.08]"
+            aria-label="Mở menu bài học"
+            title="Mở menu"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+
+          {/* Desktop Sidebar Collapse Toggle */}
+          <button
+            type="button"
+            onClick={() => setDesktopSidebarOpen((o) => !o)}
+            className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg text-stone-500 transition hover:bg-stone-200/70 hover:text-stone-900 active:scale-95 lg:flex dark:text-stone-400 dark:hover:bg-white/[0.08] dark:hover:text-white"
+            aria-label={desktopSidebarOpen ? 'Thu gọn thanh bên' : 'Mở thanh bên'}
+            title={desktopSidebarOpen ? 'Thu gọn thanh bên (Chế độ tập trung)' : 'Mở thanh bên'}
+          >
+            {desktopSidebarOpen ? (
+              <PanelLeftClose className="h-[18px] w-[18px]" />
+            ) : (
+              <PanelLeftOpen className="h-[18px] w-[18px]" />
+            )}
+          </button>
+
+          {/* Brand Logo */}
+          <button
+            type="button"
+            onClick={() => navigate({ view: 'dashboard' })}
+            className="group flex shrink-0 items-center gap-2.5 text-left transition active:scale-[0.98]"
+          >
+            <BrandLogo className="h-8 w-8 shrink-0 shadow-xs transition duration-200 group-hover:scale-105" />
+            <div className="leading-none">
+              <p className="font-editorial text-[15px] font-semibold tracking-tight text-stone-900 dark:text-white">
+                Mindset IELTS
+              </p>
+              <p className="mt-0.5 text-[10px] font-semibold tracking-widest text-teal-700 uppercase dark:text-teal-400">
+                Foundation
+              </p>
+            </div>
+          </button>
+
+          {activeUnit && (
+            <div className="hidden min-w-0 items-center gap-2 border-l border-stone-200 pl-3 text-xs md:flex dark:border-white/10">
+              <span className="shrink-0 font-mono text-[11px] font-semibold text-stone-500 dark:text-stone-400">
+                UNIT {String(activeUnit.number).padStart(2, '0')}
+              </span>
+              <span className="text-stone-300 dark:text-stone-700">/</span>
+              <span className="max-w-[220px] truncate font-medium text-stone-800 dark:text-stone-200">
+                {activeUnit.title}
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* Search Trigger */}
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            className="inline-flex h-9 items-center gap-2 rounded-lg border border-stone-200/90 bg-white px-2.5 text-xs text-stone-600 transition hover:border-stone-300 hover:text-stone-900 active:scale-95 sm:px-3 dark:border-white/[0.08] dark:bg-[#181b21] dark:text-stone-300 dark:hover:border-white/20"
+            aria-label="Tìm kiếm"
+          >
+            <Search className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+            <span className="hidden sm:inline">Tìm bài học...</span>
+            <kbd className="hidden rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-mono text-[10px] text-stone-500 md:inline dark:border-white/10 dark:bg-white/[0.05] dark:text-stone-400">
+              ⌘K
+            </kbd>
+          </button>
+
+          {/* Session XP */}
+          <div
+            title="Điểm phiên học hiện tại — tự làm mới khi tải lại trang"
+            className="hidden h-9 items-center gap-1.5 rounded-lg border border-stone-200/80 bg-white px-2.5 text-xs font-semibold text-stone-700 sm:inline-flex dark:border-white/[0.08] dark:bg-[#181b21] dark:text-stone-200"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
+            <span>{progress.xp} XP</span>
+          </div>
+
+          {/* Instant Reset Session */}
+          <button
+            type="button"
+            onClick={handleResetSession}
+            title="Làm mới toàn bộ đáp án & ghi chú trong phiên này"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone-200/90 bg-white px-2.5 text-xs font-medium text-stone-600 transition hover:border-stone-300 hover:bg-stone-50 hover:text-stone-900 active:scale-95 dark:border-white/[0.08] dark:bg-[#181b21] dark:text-stone-300 dark:hover:bg-white/[0.06]"
+          >
+            <RotateCcw className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+            <span className="hidden md:inline">Làm mới</span>
+          </button>
+
+          {/* Theme Toggle */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-stone-200/90 bg-white text-stone-600 transition hover:bg-stone-50 hover:text-stone-900 active:scale-95 dark:border-white/15 dark:bg-[#181b21] dark:text-amber-300 dark:hover:bg-white/[0.08]"
+            title={progress.theme === 'dark' ? 'Chuyển nền sáng' : 'Chuyển nền tối'}
+            aria-label="Đổi chế độ sáng tối"
+          >
+            {progress.theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
+        </div>
+      </header>
+
+      {/* Mobile / Tablet Slide-over Drawer */}
+      <div
+        className={`fixed inset-0 z-50 lg:hidden ${
+          mobileDrawerOpen ? 'pointer-events-auto' : 'pointer-events-none'
+        }`}
+        aria-hidden={!mobileDrawerOpen}
+      >
+        {/* Backdrop */}
+        <div
+          onClick={() => setMobileDrawerOpen(false)}
+          className={`absolute inset-0 bg-stone-950/50 backdrop-blur-[2px] transition-opacity duration-300 ${
+            mobileDrawerOpen ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+        {/* Drawer Sheet */}
+        <aside
+          className={`absolute top-0 bottom-0 left-0 flex w-[280px] max-w-[85vw] flex-col border-r border-stone-200/90 bg-[#f6f4ef] shadow-2xl transition-transform duration-300 ease-out dark:border-white/[0.08] dark:bg-[#14171c] ${
+            mobileDrawerOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
+        >
+          <div className="flex h-14 shrink-0 items-center justify-between border-b border-stone-200/80 px-4 dark:border-white/[0.08]">
+            <div className="flex items-center gap-2.5">
+              <BrandLogo className="h-7 w-7" />
+              <span className="font-editorial text-sm font-semibold text-stone-900 dark:text-white">
+                Mindset IELTS
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(false)}
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-stone-500 transition hover:bg-stone-200/70 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-white/[0.08] dark:hover:text-white"
+              aria-label="Đóng menu"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto px-3 py-4">{sidebarContent}</div>
+        </aside>
+      </div>
+
+      <div className="mx-auto flex max-w-[1440px]">
+        {/* Desktop Collapsible Sidebar */}
+        <aside
+          className={`sticky top-14 hidden h-[calc(100vh-3.5rem)] shrink-0 overflow-hidden border-r border-stone-200/80 bg-[#f6f4ef] transition-all duration-300 ease-out lg:block dark:border-white/[0.07] dark:bg-[#14171c] ${
+            desktopSidebarOpen ? 'w-64 opacity-100' : 'w-0 border-r-0 opacity-0'
+          }`}
+        >
+          <div className="h-full w-64 overflow-y-auto px-3 py-5">{sidebarContent}</div>
+        </aside>
+
+        {/* Main Content Canvas */}
+        <main className="min-w-0 flex-1 px-4 py-6 sm:px-7 sm:py-8 lg:px-10">
+          <div
+            key={viewKey}
+            className={`animate-fade-up mx-auto transition-all duration-300 ${
+              desktopSidebarOpen ? 'max-w-4xl' : 'max-w-5xl'
+            }`}
+          >
+            {route.view === 'dashboard' && (
+              <Dashboard
+                units={ALL_UNITS}
+                progress={progress}
+                onOpenUnit={(unitId, tab = 'overview') =>
+                  navigate({ view: 'unit', unitId, tab })
+                }
+                onOpenVocabBank={() => navigate({ view: 'vocab-bank' })}
+                onOpenGrammarHub={() => navigate({ view: 'grammar-hub' })}
+              />
+            )}
+
+            {route.view === 'vocab-bank' && (
+              <VocabBankView
+                units={ALL_UNITS}
+                progress={progress}
+                onSetVocabMastery={setVocabMastery}
+                onSpeak={speech.speak}
+              />
+            )}
+
+            {route.view === 'grammar-hub' && (
+              <GrammarHubView
+                units={ALL_UNITS}
+                onOpenUnit={(unitId, tab) => navigate({ view: 'unit', unitId, tab })}
+              />
+            )}
+
+            {route.view === 'unit' && activeUnit && (
+              <UnitStudio
+                unit={activeUnit}
+                activeTab={route.tab}
+                progress={progress}
+                onSelectTab={(tab) => navigate({ view: 'unit', unitId: activeUnit.id, tab })}
+                onToggleLessonComplete={toggleLessonComplete}
+                onRecordScore={recordExerciseScore}
+                onSetVocabMastery={setVocabMastery}
+                onToggleBookmark={toggleBookmark}
+                onSaveNote={saveNote}
+                onSaveWritingDraft={saveWritingDraft}
+                onGoNextUnit={
+                  activeUnitIdx >= 0 && activeUnitIdx < ALL_UNITS.length - 1
+                    ? () =>
+                        navigate({
+                          view: 'unit',
+                          unitId: ALL_UNITS[activeUnitIdx + 1].id,
+                          tab: 'overview',
+                        })
+                    : undefined
+                }
+                speech={speech}
+              />
+            )}
+          </div>
+        </main>
+      </div>
+
+      {/* Global Search Modal */}
+      <SearchModal
+        open={searchOpen}
+        units={ALL_UNITS}
+        onClose={() => setSearchOpen(false)}
+        onNavigate={(unitId, tab) => navigate({ view: 'unit', unitId, tab })}
+      />
+    </div>
+  );
+}
