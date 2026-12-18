@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { VocabItem, VocabMastery } from '../types/curriculum';
 import { useTranslation } from '../context/TranslationContext';
+import { ViSlot } from './ViSlot';
 
 interface Props {
   items: VocabItem[];
@@ -27,7 +28,6 @@ export function FlashcardDeck({ items, masteryMap, onSetMastery, onSpeak }: Prop
   const [shuffleOrder, setShuffleOrder] = useState<number[] | null>(null);
   const [peekViOnCard, setPeekViOnCard] = useState(false);
 
-  // Reset shuffle whenever item list changes
   useEffect(() => {
     setShuffleOrder(null);
     setIndex(0);
@@ -128,17 +128,17 @@ export function FlashcardDeck({ items, masteryMap, onSetMastery, onSpeak }: Prop
         />
       </div>
 
-      {/* 3D Flip Card */}
+      {/* 3D Flip Card — Fixed geometry, 0px layout shift on translation toggle */}
       <div
         onClick={() => setFlipped((f) => !f)}
-        className="perspective-1000 relative h-88 w-full cursor-pointer select-none sm:h-84"
+        className="perspective-1000 relative h-[370px] w-full cursor-pointer select-none sm:h-[360px]"
       >
         <div
           className={`transform-style-3d relative h-full w-full transition-transform duration-500 ${
             flipped ? 'rotate-y-180' : ''
           }`}
         >
-          {/* FRONT — English Only */}
+          {/* FRONT */}
           <div className="backface-hidden absolute inset-0 flex flex-col justify-between rounded-3xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8 dark:border-white/10 dark:bg-[#181b21]">
             <div className="flex items-center justify-between">
               <span className="font-mono text-xs font-medium text-stone-500 dark:text-stone-400">
@@ -189,8 +189,8 @@ export function FlashcardDeck({ items, masteryMap, onSetMastery, onSpeak }: Prop
             </p>
           </div>
 
-          {/* BACK — English definition + Example, Vietnamese toggleable */}
-          <div className="backface-hidden rotate-y-180 absolute inset-0 flex flex-col justify-between rounded-3xl border border-stone-200 bg-[#faf8f5] p-6 shadow-sm sm:p-8 dark:border-white/10 dark:bg-[#1c2028]">
+          {/* BACK — Zero-shift fixed-slot layout */}
+          <div className="backface-hidden rotate-y-180 absolute inset-0 flex flex-col rounded-3xl border border-stone-200 bg-[#faf8f5] p-6 shadow-sm sm:p-8 dark:border-white/10 dark:bg-[#1c2028]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold text-teal-700 uppercase dark:text-teal-400">
                 {current.word} ({current.partOfSpeech})
@@ -203,10 +203,14 @@ export function FlashcardDeck({ items, masteryMap, onSetMastery, onSpeak }: Prop
                       e.stopPropagation();
                       setPeekViOnCard((p) => !p);
                     }}
-                    className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-medium text-stone-700 hover:bg-stone-50 dark:border-white/10 dark:bg-[#14171c] dark:text-stone-200"
+                    className={`inline-flex min-w-[96px] items-center justify-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition ${
+                      peekViOnCard
+                        ? 'border-teal-600 bg-teal-50 text-teal-800 dark:border-teal-400 dark:bg-teal-500/20 dark:text-teal-200'
+                        : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-white/10 dark:bg-[#14171c] dark:text-stone-200'
+                    }`}
                   >
                     <Languages className="h-3.5 w-3.5" />
-                    {peekViOnCard ? 'Ẩn dịch' : 'Xem nghĩa Việt'}
+                    <span>{peekViOnCard ? 'Ẩn dịch' : 'Xem dịch'}</span>
                   </button>
                 )}
                 <button
@@ -223,27 +227,31 @@ export function FlashcardDeck({ items, masteryMap, onSetMastery, onSpeak }: Prop
               </div>
             </div>
 
-            <div className="space-y-3">
+            <div className="mt-5 space-y-3">
               <div>
-                <p className="font-editorial text-xl font-semibold text-stone-900 sm:text-2xl dark:text-white">
+                <p className="font-editorial text-lg font-semibold leading-snug text-stone-900 sm:text-xl dark:text-white">
                   {current.meaningEn}
                 </p>
-                {showVietnameseBack && (
-                  <p className="animate-fade-up mt-1 text-base font-semibold text-teal-700 dark:text-teal-300">
-                    {current.meaningVi}
-                  </p>
-                )}
+                <ViSlot
+                  show={showVietnameseBack}
+                  className="mt-1 text-base font-semibold text-teal-700 dark:text-teal-300"
+                >
+                  {current.meaningVi}
+                </ViSlot>
               </div>
+
               <div className="rounded-xl border border-stone-200/80 bg-white p-3.5 dark:border-white/[0.08] dark:bg-[#14171c]">
                 <p className="text-sm font-medium leading-relaxed text-stone-900 dark:text-stone-100">
                   “{current.example}”
                 </p>
-                {showVietnameseBack && (
-                  <p className="animate-fade-up mt-1 text-xs text-stone-600 dark:text-stone-400">
-                    {current.exampleVi}
-                  </p>
-                )}
+                <ViSlot
+                  show={showVietnameseBack}
+                  className="mt-1 text-xs leading-relaxed text-stone-600 dark:text-stone-400"
+                >
+                  {current.exampleVi}
+                </ViSlot>
               </div>
+
               {current.collocation && (
                 <p className="text-xs text-stone-700 dark:text-stone-300">
                   <span className="font-semibold">Collocation:</span> {current.collocation}
@@ -251,7 +259,7 @@ export function FlashcardDeck({ items, masteryMap, onSetMastery, onSpeak }: Prop
               )}
             </div>
 
-            <p className="text-center text-xs text-stone-400 dark:text-stone-500">
+            <p className="mt-auto pt-3 text-center text-xs text-stone-400 dark:text-stone-500">
               Chọn trạng thái bên dưới để sang thẻ tiếp theo
             </p>
           </div>

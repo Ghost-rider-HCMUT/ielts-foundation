@@ -349,7 +349,7 @@ function AppShell({
                 ? 'Đang hiện dịch tiếng Việt — nhấn để tắt (học tiếng Anh thuần)'
                 : 'Đang tắt dịch tiếng Việt — nhấn để bật dịch hỗ trợ'
             }
-            className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition active:scale-95 ${
+            className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition active:scale-95 sm:min-w-[96px] ${
               showVi
                 ? 'border-teal-600 bg-teal-50 text-teal-800 dark:border-teal-400 dark:bg-teal-500/20 dark:text-teal-200'
                 : 'border-stone-200/90 bg-white text-stone-600 hover:border-stone-300 hover:text-stone-900 dark:border-white/[0.08] dark:bg-[#181b21] dark:text-stone-300'

@@ -4,6 +4,7 @@ import type { ScriptLine, UnitData, UserProgress } from '../../types/curriculum'
 import { useTranslation } from '../../context/TranslationContext';
 import { ExamTipBox } from '../ExamTipBox';
 import { ExerciseEngine } from '../ExerciseEngine';
+import { ViSlot } from '../ViSlot';
 
 interface Props {
   unit: UnitData;
@@ -74,14 +75,12 @@ export function ListeningTab({ unit, progress, onRecordScore, speech }: Props) {
           </div>
 
           <h3 className="font-editorial mt-2 text-xl font-semibold text-white">{section.title}</h3>
-          {showVi && (
-            <>
-              <p className="animate-fade-up mt-0.5 text-sm text-sky-100">{section.titleVi}</p>
-              <p className="animate-fade-up mt-2.5 max-w-2xl text-sm leading-relaxed text-slate-200">
-                {section.contextVi}
-              </p>
-            </>
-          )}
+          <ViSlot show={showVi} className="mt-0.5 text-sm text-sky-100">
+            {section.titleVi}
+          </ViSlot>
+          <ViSlot show={showVi} className="mt-2.5 max-w-2xl text-sm leading-relaxed text-slate-200">
+            {section.contextVi}
+          </ViSlot>
 
           {/* Controls */}
           <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-black/20 p-4">

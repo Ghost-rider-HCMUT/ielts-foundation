@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, ChevronDown, GraduationCap, Lightbulb, Vol
 import type { UnitData, UserProgress } from '../../types/curriculum';
 import { useTranslation } from '../../context/TranslationContext';
 import { ExerciseEngine } from '../ExerciseEngine';
+import { ViSlot } from '../ViSlot';
 
 interface Props {
   unit: UnitData;
@@ -100,11 +101,9 @@ export function GrammarTab({ unit, progress, onRecordScore, onSpeak }: Props) {
                           <p className="text-sm font-medium text-[#1e3a5f] dark:text-teal-300">
                             {u.example}
                           </p>
-                          {showVi && (
-                            <p className="animate-fade-up text-xs text-stone-600 dark:text-stone-300">
-                              → {u.exampleVi}
-                            </p>
-                          )}
+                          <ViSlot show={showVi} className="text-xs text-stone-600 dark:text-stone-300">
+                            → {u.exampleVi}
+                          </ViSlot>
                         </div>
                         <button
                           type="button"

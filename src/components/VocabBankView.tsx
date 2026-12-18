@@ -11,6 +11,7 @@ import {
 import type { UnitData, UserProgress, VocabMastery } from '../types/curriculum';
 import { useTranslation } from '../context/TranslationContext';
 import { FlashcardDeck } from './FlashcardDeck';
+import { ViSlot } from './ViSlot';
 
 interface Props {
   units: UnitData[];
@@ -177,33 +178,43 @@ export function VocabBankView({ units, progress, onSetVocabMastery, onSpeak }: P
                       </div>
                       <p className="mt-0.5 font-mono text-xs text-stone-400">{item.phonetic}</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => onSpeak(item.word)}
-                      title="Nghe phát âm"
-                      className="rounded-lg p-1.5 text-stone-400 transition hover:bg-stone-100 hover:text-[#1e3a5f] dark:hover:bg-white/[0.06] dark:hover:text-teal-400"
-                    >
-                      <Volume2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex items-center gap-1">
+                      {!showVi && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPeekedIds((p) => ({ ...p, [item.id]: !p[item.id] }))
+                          }
+                          title={peekedIds[item.id] ? 'Ẩn dịch tiếng Việt' : 'Xem dịch tiếng Việt'}
+                          className={`rounded-lg p-1.5 transition ${
+                            peekedIds[item.id]
+                              ? 'bg-teal-50 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300'
+                              : 'text-stone-400 hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-white/[0.06]'
+                          }`}
+                        >
+                          <Languages className="h-4 w-4" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onSpeak(item.word)}
+                        title="Nghe phát âm"
+                        className="rounded-lg p-1.5 text-stone-400 transition hover:bg-stone-100 hover:text-[#1e3a5f] dark:hover:bg-white/[0.06] dark:hover:text-teal-400"
+                      >
+                        <Volume2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
 
                   <p className="mt-2.5 text-sm font-medium text-stone-700 dark:text-stone-200">
                     {item.meaningEn}
                   </p>
-                  {showVi || peekedIds[item.id] ? (
-                    <p className="animate-fade-up mt-1 text-[14px] font-semibold text-[#1e3a5f] dark:text-teal-300">
-                      {item.meaningVi}
-                    </p>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setPeekedIds((p) => ({ ...p, [item.id]: true }))}
-                      className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline dark:text-teal-400"
-                    >
-                      <Languages className="h-3.5 w-3.5" />
-                      Xem nghĩa Việt
-                    </button>
-                  )}
+                  <ViSlot
+                    show={showVi || Boolean(peekedIds[item.id])}
+                    className="mt-1 text-[14px] font-semibold text-[#1e3a5f] dark:text-teal-300"
+                  >
+                    {item.meaningVi}
+                  </ViSlot>
                   <p className="mt-1.5 text-[13px] leading-relaxed text-stone-600 dark:text-stone-400">
                     {item.example}
                   </p>

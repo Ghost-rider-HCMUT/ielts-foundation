@@ -4,6 +4,7 @@ import type { UnitData, UserProgress } from '../../types/curriculum';
 import { useTranslation } from '../../context/TranslationContext';
 import { ExamTipBox } from '../ExamTipBox';
 import { ExerciseEngine } from '../ExerciseEngine';
+import { ViSlot } from '../ViSlot';
 
 interface Props {
   unit: UnitData;
@@ -190,14 +191,10 @@ export function ReadingTab({ unit, progress, onRecordScore, onSpeak }: Props) {
                           <strong className="font-semibold text-[#1e3a5f] dark:text-teal-300">
                             {kv.word}
                           </strong>
-                          {showMeaning && (
-                            <>
-                              <span className="text-stone-400">:</span>
-                              <span className="text-stone-700 dark:text-stone-200">
-                                {kv.meaningVi}
-                              </span>
-                            </>
-                          )}
+                          <ViSlot inline show={showMeaning} className="text-stone-700 dark:text-stone-200">
+                            <span className="mr-1 text-stone-400">:</span>
+                            {kv.meaningVi}
+                          </ViSlot>
                         </button>
                       );
                     })}

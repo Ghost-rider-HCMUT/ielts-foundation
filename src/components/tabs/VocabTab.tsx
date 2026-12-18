@@ -13,6 +13,7 @@ import type { UnitData, UserProgress, VocabMastery } from '../../types/curriculu
 import { useTranslation } from '../../context/TranslationContext';
 import { ExerciseEngine } from '../ExerciseEngine';
 import { FlashcardDeck } from '../FlashcardDeck';
+import { ViSlot } from '../ViSlot';
 
 interface Props {
   unit: UnitData;
@@ -66,11 +67,9 @@ export function VocabTab({
             <p className="font-editorial text-lg font-semibold text-stone-900 dark:text-white">
               {unit.leadIn.warmUpQuestionEn}
             </p>
-            {showVi && (
-              <p className="animate-fade-up text-sm text-stone-600 dark:text-stone-300">
-                {unit.leadIn.warmUpQuestionVi}
-              </p>
-            )}
+            <ViSlot show={showVi} className="text-sm text-stone-600 dark:text-stone-300">
+              {unit.leadIn.warmUpQuestionVi}
+            </ViSlot>
             {unit.leadIn.discussionPoints.length > 0 && (
               <ul className="mt-2 space-y-1 pt-1 text-sm text-stone-700 dark:text-stone-300">
                 {unit.leadIn.discussionPoints.map((pt, i) => (
@@ -178,6 +177,22 @@ export function VocabTab({
                     </div>
 
                     <div className="flex items-center gap-1">
+                      {!showVi && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPeekedIds((p) => ({ ...p, [v.id]: !p[v.id] }))
+                          }
+                          title={peekedIds[v.id] ? 'Ẩn dịch tiếng Việt' : 'Xem dịch tiếng Việt'}
+                          className={`rounded-lg p-1.5 transition ${
+                            peekedIds[v.id]
+                              ? 'bg-teal-50 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300'
+                              : 'text-stone-400 hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-white/[0.08]'
+                          }`}
+                        >
+                          <Languages className="h-4 w-4" />
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => onSpeak(v.word)}
@@ -205,20 +220,12 @@ export function VocabTab({
                     <p className="text-sm font-medium text-stone-700 dark:text-stone-200">
                       {v.meaningEn}
                     </p>
-                    {showVi || peekedIds[v.id] ? (
-                      <p className="animate-fade-up mt-1 text-[15px] font-semibold text-[#1e3a5f] dark:text-teal-300">
-                        {v.meaningVi}
-                      </p>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setPeekedIds((p) => ({ ...p, [v.id]: true }))}
-                        className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline dark:text-teal-400"
-                      >
-                        <Languages className="h-3.5 w-3.5" />
-                        Xem nghĩa Việt
-                      </button>
-                    )}
+                    <ViSlot
+                      show={showVi || Boolean(peekedIds[v.id])}
+                      className="mt-1 text-[15px] font-semibold text-[#1e3a5f] dark:text-teal-300"
+                    >
+                      {v.meaningVi}
+                    </ViSlot>
                   </div>
 
                   <div className="rounded-xl bg-[#faf8f5] p-3.5 text-sm dark:bg-[#13161b]">
@@ -235,11 +242,12 @@ export function VocabTab({
                         <Volume2 className="h-4 w-4" />
                       </button>
                     </div>
-                    {(showVi || peekedIds[v.id]) && (
-                      <p className="animate-fade-up mt-1 text-stone-600 dark:text-stone-400">
-                        {v.exampleVi}
-                      </p>
-                    )}
+                    <ViSlot
+                      show={showVi || Boolean(peekedIds[v.id])}
+                      className="mt-1 text-stone-600 dark:text-stone-400"
+                    >
+                      {v.exampleVi}
+                    </ViSlot>
                   </div>
 
                   {v.collocation && (

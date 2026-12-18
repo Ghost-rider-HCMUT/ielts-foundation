@@ -15,6 +15,7 @@ import type { UnitData } from '../../types/curriculum';
 import { useTranslation } from '../../context/TranslationContext';
 import { useAudioRecorder } from '../../hooks/useAudioRecorder';
 import { ExamTipBox } from '../ExamTipBox';
+import { ViSlot } from '../ViSlot';
 
 interface Props {
   unit: UnitData;
@@ -292,11 +293,9 @@ export function SpeakingTab({ unit, onSpeak }: Props) {
                   >
                     <div>
                       <p className="font-medium text-stone-900 dark:text-stone-100">{ph.en}</p>
-                      {globalShowVi && (
-                        <p className="animate-fade-up mt-0.5 text-xs text-stone-600 dark:text-stone-400">
-                          {ph.vi}
-                        </p>
-                      )}
+                      <ViSlot show={globalShowVi} className="mt-0.5 text-xs text-stone-600 dark:text-stone-400">
+                        {ph.vi}
+                      </ViSlot>
                     </div>
                     <button
                       type="button"
@@ -363,11 +362,16 @@ export function SpeakingTab({ unit, onSpeak }: Props) {
                   {localShowVi ? 'Ẩn bản dịch tiếng Việt' : 'Hiện bản dịch tiếng Việt'}
                 </button>
               )}
-              {showVi && (
-                <p className="animate-fade-up mt-2.5 rounded-xl bg-[#faf8f5] p-4 text-sm leading-relaxed text-stone-700 dark:bg-[#14171c] dark:text-stone-300">
+              <div
+                className={`mt-2.5 rounded-xl bg-[#faf8f5] p-4 transition-opacity duration-200 dark:bg-[#14171c] ${
+                  showVi ? 'opacity-100' : 'pointer-events-none select-none opacity-0'
+                }`}
+                aria-hidden={!showVi}
+              >
+                <p className="text-sm leading-relaxed text-stone-700 dark:text-stone-300">
                   {task.modelAnswer.translationVi}
                 </p>
-              )}
+              </div>
             </div>
 
             <div className="space-y-2">

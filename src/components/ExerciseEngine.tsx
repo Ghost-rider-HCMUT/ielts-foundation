@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { ExerciseItem, ExerciseSet } from '../types/curriculum';
 import { useTranslation } from '../context/TranslationContext';
+import { ViSlot } from './ViSlot';
 
 interface Props {
   exerciseSet: ExerciseSet;
@@ -180,18 +181,16 @@ export function ExerciseEngine({ exerciseSet, savedScore, onComplete }: Props) {
               </span>
             )}
           </div>
-          {effectiveVi && (
-            <p className="animate-fade-up text-sm font-medium text-teal-700 dark:text-teal-400">
-              {exerciseSet.titleVi}
-            </p>
-          )}
+          <ViSlot show={effectiveVi} className="text-sm font-medium text-teal-700 dark:text-teal-400">
+            {exerciseSet.titleVi}
+          </ViSlot>
           <p className="pt-0.5 text-sm leading-relaxed text-stone-700 dark:text-stone-200">
             {exerciseSet.instruction}
           </p>
-          {effectiveVi && exerciseSet.instructionVi && (
-            <p className="animate-fade-up text-sm text-stone-500 dark:text-stone-400">
+          {exerciseSet.instructionVi && (
+            <ViSlot show={effectiveVi} className="text-sm text-stone-500 dark:text-stone-400">
               {exerciseSet.instructionVi}
-            </p>
+            </ViSlot>
           )}
         </div>
         <div className="flex items-center gap-2">
@@ -199,7 +198,7 @@ export function ExerciseEngine({ exerciseSet, savedScore, onComplete }: Props) {
             <button
               type="button"
               onClick={() => setLocalVi((v) => !v)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition active:scale-95 ${
+              className={`inline-flex min-w-[88px] items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition active:scale-95 ${
                 localVi
                   ? 'border-teal-300 bg-teal-50 text-teal-800 dark:border-teal-500/40 dark:bg-teal-500/15 dark:text-teal-300'
                   : 'border-stone-200 bg-[#faf8f5] text-stone-600 hover:bg-stone-100 dark:border-white/10 dark:bg-[#14171c] dark:text-stone-300'
@@ -207,7 +206,7 @@ export function ExerciseEngine({ exerciseSet, savedScore, onComplete }: Props) {
               title="Bật/tắt dịch tiếng Việt cho bài tập này"
             >
               <Languages className="h-3.5 w-3.5" />
-              {localVi ? 'Ẩn dịch' : 'Dịch đề'}
+              <span>{localVi ? 'Ẩn dịch' : 'Dịch đề'}</span>
             </button>
           )}
           {savedScore && (
@@ -265,10 +264,13 @@ export function ExerciseEngine({ exerciseSet, savedScore, onComplete }: Props) {
                         <p className="text-[15px] font-medium leading-relaxed text-stone-900 dark:text-stone-100">
                           {item.prompt}
                         </p>
-                        {effectiveVi && item.promptVi && (
-                          <p className="animate-fade-up mt-0.5 text-sm text-stone-500 dark:text-stone-400">
+                        {item.promptVi && (
+                          <ViSlot
+                            show={effectiveVi}
+                            className="mt-0.5 text-sm text-stone-500 dark:text-stone-400"
+                          >
                             {item.promptVi}
-                          </p>
+                          </ViSlot>
                         )}
                       </div>
                       <div className="grid gap-2.5 sm:grid-cols-2">
@@ -320,10 +322,13 @@ export function ExerciseEngine({ exerciseSet, savedScore, onComplete }: Props) {
                         <p className="text-[15px] font-medium leading-relaxed text-stone-900 dark:text-stone-100">
                           {item.prompt}
                         </p>
-                        {effectiveVi && item.promptVi && (
-                          <p className="animate-fade-up mt-0.5 text-sm text-stone-500 dark:text-stone-400">
+                        {item.promptVi && (
+                          <ViSlot
+                            show={effectiveVi}
+                            className="mt-0.5 text-sm text-stone-500 dark:text-stone-400"
+                          >
                             {item.promptVi}
-                          </p>
+                          </ViSlot>
                         )}
                       </div>
                       <div className="flex flex-wrap items-center gap-2.5">
@@ -416,10 +421,13 @@ export function ExerciseEngine({ exerciseSet, savedScore, onComplete }: Props) {
                         <p className="text-[15px] font-medium text-stone-900 dark:text-stone-100">
                           {item.prompt}
                         </p>
-                        {effectiveVi && item.promptVi && (
-                          <p className="animate-fade-up mt-0.5 text-sm text-stone-500 dark:text-stone-400">
+                        {item.promptVi && (
+                          <ViSlot
+                            show={effectiveVi}
+                            className="mt-0.5 text-sm text-stone-500 dark:text-stone-400"
+                          >
                             {item.promptVi}
-                          </p>
+                          </ViSlot>
                         )}
                       </div>
                       <div className="space-y-2.5">
