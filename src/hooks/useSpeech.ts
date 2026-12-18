@@ -1,6 +1,42 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ScriptLine } from '../types/curriculum';
 
+/**
+ * Splits long text into natural ~150-char chunks so Chrome's Web Speech API
+ * never hits its ~15-second utterance cutoff bug on long passages or dialogues.
+ */
+function splitSpeechChunks(text: string, maxLen = 160): string[] {
+  const cleaned = text.replace(/\s+/g, ' ').trim();
+  if (!cleaned) return [];
+  if (cleaned.length <= maxLen) return [cleaned];
+
+  const sentences = cleaned.match(/[^.!?]+[.!?]*/g) || [cleaned];
+  const chunks: string[] = [];
+
+  for (const rawSentence of sentences) {
+    const sentence = rawSentence.trim();
+    if (!sentence) continue;
+    if (sentence.length <= maxLen) {
+      chunks.push(sentence);
+      continue;
+    }
+    // Split very long sentence by commas/semicolons
+    const clauses = sentence.split(/(?<=[,;:])\s+/);
+    let buf = '';
+    for (const clause of clauses) {
+      if ((buf + ' ' + clause).trim().length <= maxLen) {
+        buf = (buf + ' ' + clause).trim();
+      } else {
+        if (buf) chunks.push(buf);
+        buf = clause;
+      }
+    }
+    if (buf) chunks.push(buf);
+  }
+
+  return chunks;
+}
+
 export function useSpeech() {
   const [supported] = useState(() => typeof window !== 'undefined' && 'speechSynthesis' in window);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
@@ -33,8 +69,9 @@ export function useSpeech() {
         const femaleHints = ['female', 'libby', 'sonia', 'hazel', 'susan', 'zira', 'samantha', 'karen', 'victoria', 'kate'];
         const maleHints = ['male', 'ryan', 'george', 'david', 'mark', 'daniel', 'alex', 'james', 'arthur'];
         const hints = gender === 'female' ? femaleHints : maleHints;
-        const matched = pool.find((v) => hints.some((h) => v.name.toLowerCase().includes(h)))
-          || enVoices.find((v) => hints.some((h) => v.name.toLowerCase().includes(h)));
+        const matched =
+          pool.find((v) => hints.some((h) => v.name.toLowerCase().includes(h))) ||
+          enVoices.find((v) => hints.some((h) => v.name.toLowerCase().includes(h)));
         if (matched) return matched;
       }
 
@@ -51,6 +88,42 @@ export function useSpeech() {
     setSpeakingText(null);
   }, [supported]);
 
+  const speakChunks = useCallback(
+    (
+      chunks: string[],
+      token: number,
+      opts: { rate: number; lang: string; voice: SpeechSynthesisVoice | null; pitch?: number },
+      onDone: () => void,
+    ) => {
+      const next = (cIdx: number) => {
+        if (cancelTokenRef.current !== token) return;
+        if (cIdx >= chunks.length) {
+          onDone();
+          return;
+        }
+        const utter = new SpeechSynthesisUtterance(chunks[cIdx]);
+        utter.lang = opts.lang;
+        utter.rate = opts.rate;
+        if (opts.pitch) utter.pitch = opts.pitch;
+        if (opts.voice) utter.voice = opts.voice;
+
+        utter.onend = () => {
+          if (cancelTokenRef.current === token) next(cIdx + 1);
+        };
+        utter.onerror = () => {
+          if (cancelTokenRef.current === token) {
+            setIsPlayingScript(false);
+            setActiveLineIndex(-1);
+            setSpeakingText(null);
+          }
+        };
+        window.speechSynthesis.speak(utter);
+      };
+      next(0);
+    },
+    [],
+  );
+
   const speak = useCallback(
     (text: string, rate = 0.95, preferUK = true) => {
       if (!supported) return;
@@ -60,25 +133,21 @@ export function useSpeech() {
       setIsPlayingScript(false);
       setActiveLineIndex(-1);
 
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = preferUK ? 'en-GB' : 'en-US';
-      utter.rate = rate;
+      const chunks = splitSpeechChunks(text);
+      if (chunks.length === 0) return;
+
+      setSpeakingText(text);
       const voice = pickVoice(preferUK);
-      if (voice) utter.voice = voice;
-
-      utter.onstart = () => {
-        if (cancelTokenRef.current === token) setSpeakingText(text);
-      };
-      utter.onend = () => {
-        if (cancelTokenRef.current === token) setSpeakingText(null);
-      };
-      utter.onerror = () => {
-        if (cancelTokenRef.current === token) setSpeakingText(null);
-      };
-
-      window.speechSynthesis.speak(utter);
+      speakChunks(
+        chunks,
+        token,
+        { rate, lang: preferUK ? 'en-GB' : 'en-US', voice },
+        () => {
+          if (cancelTokenRef.current === token) setSpeakingText(null);
+        },
+      );
     },
-    [supported, pickVoice],
+    [supported, pickVoice, speakChunks],
   );
 
   const playScript = useCallback(
@@ -102,32 +171,30 @@ export function useSpeech() {
 
         const line = lines[idx];
         setActiveLineIndex(idx);
-        const utter = new SpeechSynthesisUtterance(line.text);
-        utter.lang = 'en-GB';
-        utter.rate = rate;
         const sIdx = speakerOrder.indexOf(line.speaker);
         const voice = pickVoice(true, line.voiceGender, sIdx >= 0 ? sIdx : 0);
-        if (voice) utter.voice = voice;
-        utter.pitch = sIdx % 2 === 0 ? 1.0 : 1.08;
+        const chunks = splitSpeechChunks(line.text);
 
-        utter.onend = () => {
-          if (cancelTokenRef.current === token) {
-            setTimeout(() => speakAt(idx + 1), 220);
-          }
-        };
-        utter.onerror = () => {
-          if (cancelTokenRef.current === token) {
-            setIsPlayingScript(false);
-            setActiveLineIndex(-1);
-          }
-        };
-
-        window.speechSynthesis.speak(utter);
+        speakChunks(
+          chunks,
+          token,
+          {
+            rate,
+            lang: 'en-GB',
+            voice,
+            pitch: sIdx % 2 === 0 ? 1.0 : 1.07,
+          },
+          () => {
+            if (cancelTokenRef.current === token) {
+              setTimeout(() => speakAt(idx + 1), 220);
+            }
+          },
+        );
       };
 
       speakAt(startIndex);
     },
-    [supported, pickVoice],
+    [supported, pickVoice, speakChunks],
   );
 
   return {

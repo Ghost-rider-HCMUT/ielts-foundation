@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Home,
   Languages,
+  Loader2,
   Menu,
   Moon,
   PanelLeftClose,
@@ -14,8 +15,9 @@ import {
   Sun,
   X,
 } from 'lucide-react';
-import { ALL_UNITS } from './data';
-import type { LessonTab } from './types/curriculum';
+import { UNIT_SUMMARIES } from './data/unitSummaries';
+import { getCachedUnit, loadAllUnits, loadUnit } from './data/unitLoader';
+import type { LessonTab, UnitData } from './types/curriculum';
 import { useProgress } from './hooks/useProgress';
 import { useSpeech } from './hooks/useSpeech';
 import { TranslationProvider, useTranslation } from './context/TranslationContext';
@@ -50,7 +52,7 @@ function parseHash(): AppRoute {
   if (raw === 'vocab') return { view: 'vocab-bank' };
   if (raw === 'grammar') return { view: 'grammar-hub' };
   const [unitId, maybeTab] = raw.split('/');
-  const exists = ALL_UNITS.some((u) => u.id === unitId);
+  const exists = UNIT_SUMMARIES.some((u) => u.id === unitId);
   if (exists) {
     const tab = VALID_TABS.includes(maybeTab as LessonTab) ? (maybeTab as LessonTab) : 'overview';
     return { view: 'unit', unitId, tab };
@@ -104,6 +106,51 @@ function AppShell({
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [loadedUnit, setLoadedUnit] = useState<UnitData | null>(() =>
+    route.view === 'unit' ? getCachedUnit(route.unitId) || null : null,
+  );
+  const [allUnitsData, setAllUnitsData] = useState<UnitData[] | null>(null);
+  const [isLoadingData, setIsLoadingData] = useState(false);
+
+  // Dynamically load active unit chunk when navigating to a unit
+  useEffect(() => {
+    if (route.view !== 'unit') return;
+    const cached = getCachedUnit(route.unitId);
+    if (cached) {
+      setLoadedUnit(cached);
+      setIsLoadingData(false);
+      return;
+    }
+    let cancelled = false;
+    setIsLoadingData(true);
+    loadUnit(route.unitId).then((data) => {
+      if (!cancelled) {
+        setLoadedUnit(data);
+        setIsLoadingData(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [route]);
+
+  // Dynamically load all unit chunks on demand for Vocab Bank, Grammar Hub, or Search
+  useEffect(() => {
+    const needsAll =
+      route.view === 'vocab-bank' || route.view === 'grammar-hub' || searchOpen;
+    if (!needsAll || allUnitsData) return;
+    let cancelled = false;
+    setIsLoadingData(true);
+    loadAllUnits().then((list) => {
+      if (!cancelled) {
+        setAllUnitsData(list);
+        setIsLoadingData(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [route.view, searchOpen, allUnitsData]);
 
   const navigate = useCallback(
     (next: AppRoute) => {
@@ -163,12 +210,14 @@ function AppShell({
     onBumpSession();
   };
 
-  const activeUnit =
+  const activeSummary =
     route.view === 'unit'
-      ? ALL_UNITS.find((u) => u.id === route.unitId) || ALL_UNITS[0]
+      ? UNIT_SUMMARIES.find((u) => u.id === route.unitId) || UNIT_SUMMARIES[0]
       : null;
 
-  const activeUnitIdx = activeUnit ? ALL_UNITS.findIndex((u) => u.id === activeUnit.id) : -1;
+  const activeUnitIdx = activeSummary
+    ? UNIT_SUMMARIES.findIndex((u) => u.id === activeSummary.id)
+    : -1;
   const viewKey =
     route.view === 'unit' ? `${sessionNonce}-${route.unitId}` : `${sessionNonce}-${route.view}`;
 
@@ -211,7 +260,7 @@ function AppShell({
           Giáo trình 10 Units
         </p>
         <div className="mt-2 space-y-0.5">
-          {ALL_UNITS.map((u) => {
+          {UNIT_SUMMARIES.map((u) => {
             const isActive = route.view === 'unit' && route.unitId === u.id;
             const doneCount = TRACKABLE_TABS.filter(
               (t) => progress.completedLessons[`${u.id}:${t}`],
@@ -326,14 +375,14 @@ function AppShell({
             </div>
           </button>
 
-          {activeUnit && (
+          {activeSummary && (
             <div className="hidden min-w-0 items-center gap-2 border-l border-stone-200 pl-3 text-xs md:flex dark:border-white/10">
               <span className="shrink-0 font-mono text-[11px] font-semibold text-stone-500 dark:text-stone-400">
-                UNIT {String(activeUnit.number).padStart(2, '0')}
+                UNIT {String(activeSummary.number).padStart(2, '0')}
               </span>
               <span className="text-stone-300 dark:text-stone-700">/</span>
               <span className="max-w-[220px] truncate font-medium text-stone-800 dark:text-stone-200">
-                {activeUnit.title}
+                {activeSummary.title}
               </span>
             </div>
           )}
@@ -468,7 +517,7 @@ function AppShell({
           >
             {route.view === 'dashboard' && (
               <Dashboard
-                units={ALL_UNITS}
+                units={UNIT_SUMMARIES}
                 progress={progress}
                 onOpenUnit={(unitId, tab = 'overview') =>
                   navigate({ view: 'unit', unitId, tab })
@@ -478,47 +527,65 @@ function AppShell({
               />
             )}
 
-            {route.view === 'vocab-bank' && (
-              <VocabBankView
-                units={ALL_UNITS}
-                progress={progress}
-                onSetVocabMastery={setVocabMastery}
-                onSpeak={speech.speak}
-              />
-            )}
+            {route.view === 'vocab-bank' &&
+              (allUnitsData ? (
+                <VocabBankView
+                  units={allUnitsData}
+                  progress={progress}
+                  onSetVocabMastery={setVocabMastery}
+                  onSpeak={speech.speak}
+                />
+              ) : (
+                <div className="flex items-center justify-center gap-2.5 py-24 text-sm text-stone-500 dark:text-stone-400">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#1e3a5f] dark:text-teal-400" />
+                  <span>Đang tải kho 249 từ vựng...</span>
+                </div>
+              ))}
 
-            {route.view === 'grammar-hub' && (
-              <GrammarHubView
-                units={ALL_UNITS}
-                onOpenUnit={(unitId, tab) => navigate({ view: 'unit', unitId, tab })}
-              />
-            )}
+            {route.view === 'grammar-hub' &&
+              (allUnitsData ? (
+                <GrammarHubView
+                  units={allUnitsData}
+                  onOpenUnit={(unitId, tab) => navigate({ view: 'unit', unitId, tab })}
+                />
+              ) : (
+                <div className="flex items-center justify-center gap-2.5 py-24 text-sm text-stone-500 dark:text-stone-400">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#1e3a5f] dark:text-teal-400" />
+                  <span>Đang tải sổ tay ngữ pháp...</span>
+                </div>
+              ))}
 
-            {route.view === 'unit' && activeUnit && (
-              <UnitStudio
-                unit={activeUnit}
-                activeTab={route.tab}
-                progress={progress}
-                onSelectTab={(tab) => navigate({ view: 'unit', unitId: activeUnit.id, tab })}
-                onToggleLessonComplete={toggleLessonComplete}
-                onRecordScore={recordExerciseScore}
-                onSetVocabMastery={setVocabMastery}
-                onToggleBookmark={toggleBookmark}
-                onSaveNote={saveNote}
-                onSaveWritingDraft={saveWritingDraft}
-                onGoNextUnit={
-                  activeUnitIdx >= 0 && activeUnitIdx < ALL_UNITS.length - 1
-                    ? () =>
-                        navigate({
-                          view: 'unit',
-                          unitId: ALL_UNITS[activeUnitIdx + 1].id,
-                          tab: 'overview',
-                        })
-                    : undefined
-                }
-                speech={speech}
-              />
-            )}
+            {route.view === 'unit' &&
+              (loadedUnit && loadedUnit.id === route.unitId && !isLoadingData ? (
+                <UnitStudio
+                  unit={loadedUnit}
+                  activeTab={route.tab}
+                  progress={progress}
+                  onSelectTab={(tab) => navigate({ view: 'unit', unitId: loadedUnit.id, tab })}
+                  onToggleLessonComplete={toggleLessonComplete}
+                  onRecordScore={recordExerciseScore}
+                  onSetVocabMastery={setVocabMastery}
+                  onToggleBookmark={toggleBookmark}
+                  onSaveNote={saveNote}
+                  onSaveWritingDraft={saveWritingDraft}
+                  onGoNextUnit={
+                    activeUnitIdx >= 0 && activeUnitIdx < UNIT_SUMMARIES.length - 1
+                      ? () =>
+                          navigate({
+                            view: 'unit',
+                            unitId: UNIT_SUMMARIES[activeUnitIdx + 1].id,
+                            tab: 'overview',
+                          })
+                      : undefined
+                  }
+                  speech={speech}
+                />
+              ) : (
+                <div className="flex items-center justify-center gap-2.5 py-24 text-sm text-stone-500 dark:text-stone-400">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#1e3a5f] dark:text-teal-400" />
+                  <span>Đang tải nội dung bài học...</span>
+                </div>
+              ))}
           </div>
         </main>
       </div>
@@ -526,7 +593,7 @@ function AppShell({
       {/* Global Search Modal */}
       <SearchModal
         open={searchOpen}
-        units={ALL_UNITS}
+        units={allUnitsData || []}
         onClose={() => setSearchOpen(false)}
         onNavigate={(unitId, tab) => navigate({ view: 'unit', unitId, tab })}
       />

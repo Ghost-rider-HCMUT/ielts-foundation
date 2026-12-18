@@ -4,6 +4,7 @@ import type { ScriptLine, UnitData, UserProgress } from '../../types/curriculum'
 import { useTranslation } from '../../context/TranslationContext';
 import { ExamTipBox } from '../ExamTipBox';
 import { ExerciseEngine } from '../ExerciseEngine';
+import { NorthfieldsMapVisual } from '../UnitVisuals';
 import { ViSlot } from '../ViSlot';
 
 interface Props {
@@ -181,6 +182,9 @@ export function ListeningTab({ unit, progress, onRecordScore, speech }: Props) {
           </div>
         )}
       </div>
+
+      {/* Interactive Floor Plan for Unit 6 Listening Part 2 */}
+      {section.id === 'u06-list-2' && <NorthfieldsMapVisual />}
 
       {/* Listening Exercises */}
       <div className="space-y-5">

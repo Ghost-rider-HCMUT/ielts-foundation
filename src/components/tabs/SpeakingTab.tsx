@@ -363,14 +363,23 @@ export function SpeakingTab({ unit, onSpeak }: Props) {
                 </button>
               )}
               <div
-                className={`mt-2.5 rounded-xl bg-[#faf8f5] p-4 transition-opacity duration-200 dark:bg-[#14171c] ${
-                  showVi ? 'opacity-100' : 'pointer-events-none select-none opacity-0'
-                }`}
+                className="relative mt-2.5 overflow-hidden rounded-xl bg-[#faf8f5] p-4 dark:bg-[#14171c]"
                 aria-hidden={!showVi}
               >
-                <p className="text-sm leading-relaxed text-stone-700 dark:text-stone-300">
+                <p
+                  className={`text-sm leading-relaxed text-stone-700 transition-all duration-200 dark:text-stone-300 ${
+                    showVi ? 'blur-0 opacity-100' : 'pointer-events-none select-none blur-[5px] opacity-25'
+                  }`}
+                >
                   {task.modelAnswer.translationVi}
                 </p>
+                {!showVi && (
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                    <span className="rounded-lg border border-stone-200/80 bg-white/90 px-3 py-1 text-xs font-medium text-stone-600 shadow-2xs dark:border-white/10 dark:bg-[#181b21]/90 dark:text-stone-300">
+                      Bản dịch đang ẩn — bấm “Hiện bản dịch tiếng Việt” hoặc bật “Dịch”
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 

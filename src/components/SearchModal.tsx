@@ -21,6 +21,7 @@ interface SearchHit {
 export function SearchModal({ open, units, onClose, onNavigate }: Props) {
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (open) {
@@ -28,6 +29,33 @@ export function SearchModal({ open, units, onClose, onNavigate }: Props) {
       setTimeout(() => inputRef.current?.focus(), 30);
     }
   }, [open]);
+
+  // Trap Tab focus inside modal & close on Escape
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (e.key !== 'Tab' || !dialogRef.current) return;
+      const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
+        'input, button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
 
   const hits = useMemo<SearchHit[]>(() => {
     const q = query.trim().toLowerCase();
@@ -114,6 +142,10 @@ export function SearchModal({ open, units, onClose, onNavigate }: Props) {
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Tìm kiếm bài học"
         className="animate-modal-pop w-full max-w-xl overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl dark:border-white/10 dark:bg-[#181b21]"
         onClick={(e) => e.stopPropagation()}
       >
@@ -137,7 +169,11 @@ export function SearchModal({ open, units, onClose, onNavigate }: Props) {
         </div>
 
         <div className="max-h-96 overflow-y-auto p-2">
-          {hits.length === 0 ? (
+          {units.length === 0 ? (
+            <p className="py-10 text-center text-sm text-stone-400">
+              Đang tải dữ liệu tìm kiếm 10 Units...
+            </p>
+          ) : hits.length === 0 ? (
             <p className="py-10 text-center text-sm text-stone-400">
               Không tìm thấy kết quả nào cho “{query}”.
             </p>

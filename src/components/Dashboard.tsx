@@ -1,9 +1,10 @@
 import { ArrowRight, BookOpen, CheckCircle2, Languages } from 'lucide-react';
-import type { LessonTab, UnitData, UserProgress } from '../types/curriculum';
+import type { LessonTab, UserProgress } from '../types/curriculum';
+import { TOTAL_VOCAB_COUNT, type UnitSummary } from '../data/unitSummaries';
 import { ACCENT_MAP, TRACKABLE_TABS } from '../utils/themeColors';
 
 interface Props {
-  units: UnitData[];
+  units: UnitSummary[];
   progress: UserProgress;
   onOpenUnit: (unitId: string, tab?: LessonTab) => void;
   onOpenVocabBank: () => void;
@@ -23,9 +24,8 @@ export function Dashboard({
       sum + TRACKABLE_TABS.filter((t) => progress.completedLessons[`${u.id}:${t}`]).length,
     0,
   );
-  const allVocab = units.flatMap((u) => u.leadIn.vocab);
-  const masteredVocabCount = allVocab.filter(
-    (v) => progress.vocabMastery[v.id] === 'mastered',
+  const masteredVocabCount = Object.values(progress.vocabMastery).filter(
+    (st) => st === 'mastered',
   ).length;
   const coursePct =
     totalLessons > 0 ? Math.round((completedLessonsCount / totalLessons) * 100) : 0;
@@ -56,7 +56,7 @@ export function Dashboard({
                 <button
                   type="button"
                   onClick={() => onOpenUnit(lastUnit.id, progress.lastVisited.tab)}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#1e3a5f] px-4 py-2.5 text-[13.5px] font-medium text-white shadow-xs transition hover:bg-[#162d4b] dark:bg-teal-600 dark:hover:bg-teal-500"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#1e3a5f] px-4 py-2.5 text-[13.5px] font-medium text-white shadow-xs transition hover:bg-[#162d4b] active:scale-[0.98] dark:bg-teal-600 dark:hover:bg-teal-500"
                 >
                   <span>
                     Bắt đầu Unit {String(lastUnit.number).padStart(2, '0')} — {lastUnit.title}
@@ -67,15 +67,15 @@ export function Dashboard({
               <button
                 type="button"
                 onClick={onOpenVocabBank}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50/70 px-3.5 py-2.5 text-[13.5px] font-medium text-stone-700 transition hover:border-stone-300 hover:bg-stone-100 dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:bg-white/[0.08]"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50/70 px-3.5 py-2.5 text-[13.5px] font-medium text-stone-700 transition hover:border-stone-300 hover:bg-stone-100 active:scale-[0.98] dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:bg-white/[0.08]"
               >
                 <Languages className="h-4 w-4 text-stone-500 dark:text-stone-400" />
-                {allVocab.length} Từ vựng
+                {TOTAL_VOCAB_COUNT} Từ vựng
               </button>
               <button
                 type="button"
                 onClick={onOpenGrammarHub}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50/70 px-3.5 py-2.5 text-[13.5px] font-medium text-stone-700 transition hover:border-stone-300 hover:bg-stone-100 dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:bg-white/[0.08]"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50/70 px-3.5 py-2.5 text-[13.5px] font-medium text-stone-700 transition hover:border-stone-300 hover:bg-stone-100 active:scale-[0.98] dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-200 dark:hover:bg-white/[0.08]"
               >
                 <BookOpen className="h-4 w-4 text-stone-500 dark:text-stone-400" />
                 Ngữ pháp A–Z
@@ -135,7 +135,7 @@ export function Dashboard({
             <p className="text-[11px] font-medium text-stone-400 uppercase">Từ vựng thuộc</p>
             <p className="mt-0.5 text-lg font-semibold text-stone-900 dark:text-white">
               {masteredVocabCount}
-              <span className="text-sm font-normal text-stone-400"> / {allVocab.length} từ</span>
+              <span className="text-sm font-normal text-stone-400"> / {TOTAL_VOCAB_COUNT} từ</span>
             </p>
           </div>
           <div>
@@ -213,8 +213,8 @@ export function Dashboard({
                 <div className="mt-5 space-y-2.5">
                   <div className="flex items-center justify-between text-xs font-medium text-stone-500 dark:text-stone-400">
                     <span>
-                      {u.leadIn.vocab.length} từ vựng · {u.grammar.points.length} ngữ pháp ·{' '}
-                      {u.reading.passages.length} đọc · {u.listening.sections.length} nghe
+                      {u.vocabCount} từ vựng · {u.grammarCount} ngữ pháp ·{' '}
+                      {u.readingCount} đọc · {u.listeningCount} nghe
                     </span>
                     <ArrowRight className="h-4 w-4 opacity-50 transition group-hover:translate-x-0.5 group-hover:opacity-100" />
                   </div>

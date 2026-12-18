@@ -30,8 +30,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Type-check & Build production bundle
+      - name: Run Automated Tests, Type-check & Production Build
         run: |
+          npm test
           npx tsc --noEmit
           npm run build
 

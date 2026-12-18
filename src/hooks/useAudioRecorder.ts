@@ -1,5 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+function pickSupportedAudioMime(): string | undefined {
+  if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
+    return undefined;
+  }
+  const candidates = [
+    'audio/mp4',
+    'audio/webm;codecs=opus',
+    'audio/webm',
+    'audio/ogg;codecs=opus',
+  ];
+  return candidates.find((mime) => MediaRecorder.isTypeSupported(mime));
+}
+
 export function useAudioRecorder() {
   const [isRecording, setIsRecording] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -28,23 +41,34 @@ export function useAudioRecorder() {
   const startRecording = useCallback(async () => {
     setError(null);
     cleanupUrl();
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setError('Trình duyệt không hỗ trợ ghi âm micro.');
+    if (
+      !navigator.mediaDevices ||
+      !navigator.mediaDevices.getUserMedia ||
+      typeof MediaRecorder === 'undefined'
+    ) {
+      setError('Trình duyệt hiện tại không hỗ trợ ghi âm micro.');
       return;
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream);
+      const preferredMime = pickSupportedAudioMime();
+      const recorder = preferredMime
+        ? new MediaRecorder(stream, { mimeType: preferredMime })
+        : new MediaRecorder(stream);
+
       chunksRef.current = [];
       recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunksRef.current.push(e.data);
+        if (e.data && e.data.size > 0) chunksRef.current.push(e.data);
       };
       recorder.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
+        const resolvedMime =
+          recorder.mimeType || preferredMime || chunksRef.current[0]?.type || 'audio/mp4';
+        const blob = new Blob(chunksRef.current, { type: resolvedMime });
         const url = URL.createObjectURL(blob);
         setAudioUrl(url);
         stream.getTracks().forEach((t) => t.stop());
       };
+
       mediaRecorderRef.current = recorder;
       recorder.start();
       setIsRecording(true);

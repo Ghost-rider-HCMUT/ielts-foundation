@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { UnitData, UserProgress } from '../../types/curriculum';
 import { ExamTipBox } from '../ExamTipBox';
+import { DeviceOwnershipGraphVisual } from '../UnitVisuals';
 
 interface Props {
   unit: UnitData;
@@ -107,6 +108,9 @@ export function WritingTab({ unit, progress, onSaveDraft }: Props) {
           </ul>
         </div>
       </div>
+
+      {/* Interactive Line Graph for Unit 10 Task 1 */}
+      {task.id === 'u10-write-1' && <DeviceOwnershipGraphVisual />}
 
       {/* Step-by-Step Outline */}
       <div className="rounded-2xl border border-stone-200/90 bg-white p-6 dark:border-white/[0.08] dark:bg-[#181b21]">

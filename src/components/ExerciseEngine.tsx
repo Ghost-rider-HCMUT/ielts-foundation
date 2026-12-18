@@ -11,20 +11,13 @@ import {
 } from 'lucide-react';
 import type { ExerciseItem, ExerciseSet } from '../types/curriculum';
 import { useTranslation } from '../context/TranslationContext';
+import { isFillAnswerCorrect, isSentenceMatch, normalizeAnswer } from '../utils/answerMatch';
 import { ViSlot } from './ViSlot';
 
 interface Props {
   exerciseSet: ExerciseSet;
   savedScore?: { score: number; total: number };
   onComplete: (exerciseSetId: string, score: number, total: number) => void;
-}
-
-function normalizeAnswer(str: string): string {
-  return str
-    .toLowerCase()
-    .replace(/[.,!?;:'"’‘`]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
 }
 
 function deterministicShuffle<T>(arr: T[], seedStr: string): T[] {
@@ -71,11 +64,8 @@ export function ExerciseEngine({ exerciseSet, savedScore, onComplete }: Props) {
     switch (item.type) {
       case 'mcq':
         return mcqAnswers[item.id] === item.answer;
-      case 'fill': {
-        const userVal = normalizeAnswer(fillAnswers[item.id] || '');
-        if (!userVal) return false;
-        return item.acceptedAnswers.some((ans) => normalizeAnswer(ans) === userVal);
-      }
+      case 'fill':
+        return isFillAnswerCorrect(fillAnswers[item.id] || '', item.acceptedAnswers);
       case 'tfng':
         return tfngAnswers[item.id] === item.answer;
       case 'match': {
@@ -85,7 +75,7 @@ export function ExerciseEngine({ exerciseSet, savedScore, onComplete }: Props) {
       case 'reorder': {
         const selectedIndices = reorderAnswers[item.id] || [];
         const built = selectedIndices.map((idx) => item.words[idx]).join(' ');
-        return normalizeAnswer(built) === normalizeAnswer(item.correctSentence);
+        return isSentenceMatch(built, item.correctSentence);
       }
     }
   };
