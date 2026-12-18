@@ -4,13 +4,12 @@
 
 @layer base {
   :root {
-    --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
-    --font-serif: 'Lora', Georgia, Cambria, serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --font-sans: Arial, Helvetica, sans-serif;
+    --font-serif: Arial, Helvetica, sans-serif;
+    --font-mono: Consolas, 'Courier New', ui-monospace, monospace;
   }
 
   html {
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     text-rendering: optimizeLegibility;
     scroll-behavior: smooth;
   }
