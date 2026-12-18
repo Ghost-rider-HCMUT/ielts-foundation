@@ -2,12 +2,14 @@ import { useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
+  Languages,
   Layers,
   LayoutGrid,
   Search,
   Volume2,
 } from 'lucide-react';
 import type { UnitData, UserProgress, VocabMastery } from '../types/curriculum';
+import { useTranslation } from '../context/TranslationContext';
 import { FlashcardDeck } from './FlashcardDeck';
 
 interface Props {
@@ -18,10 +20,12 @@ interface Props {
 }
 
 export function VocabBankView({ units, progress, onSetVocabMastery, onSpeak }: Props) {
+  const { showVi } = useTranslation();
   const [query, setQuery] = useState('');
   const [unitFilter, setUnitFilter] = useState<string>('ALL');
   const [masteryFilter, setMasteryFilter] = useState<'ALL' | VocabMastery>('ALL');
-  const [mode, setMode] = useState<'list' | 'flashcard'>('list');
+  const [mode, setMode] = useState<'flashcard' | 'list'>('flashcard');
+  const [peekedIds, setPeekedIds] = useState<Record<string, boolean>>({});
 
   const allItems = useMemo(
     () =>
@@ -76,18 +80,6 @@ export function VocabBankView({ units, progress, onSetVocabMastery, onSpeak }: P
         <div className="inline-flex rounded-xl border border-stone-200/90 bg-white p-1 dark:border-white/[0.08] dark:bg-[#181b21]">
           <button
             type="button"
-            onClick={() => setMode('list')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition ${
-              mode === 'list'
-                ? 'bg-[#1e3a5f] text-white dark:bg-teal-600'
-                : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200'
-            }`}
-          >
-            <LayoutGrid className="h-3.5 w-3.5" />
-            Tra cứu
-          </button>
-          <button
-            type="button"
             onClick={() => setMode('flashcard')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition ${
               mode === 'flashcard'
@@ -97,6 +89,18 @@ export function VocabBankView({ units, progress, onSetVocabMastery, onSpeak }: P
           >
             <Layers className="h-3.5 w-3.5" />
             Flashcard ({filtered.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('list')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition ${
+              mode === 'list'
+                ? 'bg-[#1e3a5f] text-white dark:bg-teal-600'
+                : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200'
+            }`}
+          >
+            <LayoutGrid className="h-3.5 w-3.5" />
+            Tra cứu
           </button>
         </div>
       </div>
@@ -183,9 +187,23 @@ export function VocabBankView({ units, progress, onSetVocabMastery, onSpeak }: P
                     </button>
                   </div>
 
-                  <p className="mt-2.5 text-[14px] font-medium text-[#1e3a5f] dark:text-teal-300">
-                    {item.meaningVi}
+                  <p className="mt-2.5 text-sm font-medium text-stone-700 dark:text-stone-200">
+                    {item.meaningEn}
                   </p>
+                  {showVi || peekedIds[item.id] ? (
+                    <p className="animate-fade-up mt-1 text-[14px] font-semibold text-[#1e3a5f] dark:text-teal-300">
+                      {item.meaningVi}
+                    </p>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setPeekedIds((p) => ({ ...p, [item.id]: true }))}
+                      className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline dark:text-teal-400"
+                    >
+                      <Languages className="h-3.5 w-3.5" />
+                      Xem nghĩa Việt
+                    </button>
+                  )}
                   <p className="mt-1.5 text-[13px] leading-relaxed text-stone-600 dark:text-stone-400">
                     {item.example}
                   </p>

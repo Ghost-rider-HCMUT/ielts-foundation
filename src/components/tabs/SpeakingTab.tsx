@@ -12,6 +12,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import type { UnitData } from '../../types/curriculum';
+import { useTranslation } from '../../context/TranslationContext';
 import { useAudioRecorder } from '../../hooks/useAudioRecorder';
 import { ExamTipBox } from '../ExamTipBox';
 
@@ -27,9 +28,11 @@ function formatMMSS(sec: number): string {
 }
 
 export function SpeakingTab({ unit, onSpeak }: Props) {
+  const { showVi: globalShowVi } = useTranslation();
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [showModel, setShowModel] = useState(false);
-  const [showVi, setShowVi] = useState(true);
+  const [localShowVi, setLocalShowVi] = useState(false);
+  const showVi = globalShowVi || localShowVi;
   const [timerMode, setTimerMode] = useState<'prep' | 'speak'>('prep');
   const [timeLeft, setTimeLeft] = useState(60);
   const [running, setRunning] = useState(false);
@@ -289,7 +292,11 @@ export function SpeakingTab({ unit, onSpeak }: Props) {
                   >
                     <div>
                       <p className="font-medium text-stone-900 dark:text-stone-100">{ph.en}</p>
-                      <p className="mt-0.5 text-xs text-stone-600 dark:text-stone-400">{ph.vi}</p>
+                      {globalShowVi && (
+                        <p className="animate-fade-up mt-0.5 text-xs text-stone-600 dark:text-stone-400">
+                          {ph.vi}
+                        </p>
+                      )}
                     </div>
                     <button
                       type="button"
@@ -347,15 +354,17 @@ export function SpeakingTab({ unit, onSpeak }: Props) {
             </p>
 
             <div>
-              <button
-                type="button"
-                onClick={() => setShowVi((v) => !v)}
-                className="text-sm font-medium text-[#1e3a5f] hover:underline dark:text-teal-400"
-              >
-                {showVi ? 'Ẩn bản dịch tiếng Việt' : 'Hiện bản dịch tiếng Việt'}
-              </button>
+              {!globalShowVi && (
+                <button
+                  type="button"
+                  onClick={() => setLocalShowVi((v) => !v)}
+                  className="text-sm font-medium text-[#1e3a5f] hover:underline dark:text-teal-400"
+                >
+                  {localShowVi ? 'Ẩn bản dịch tiếng Việt' : 'Hiện bản dịch tiếng Việt'}
+                </button>
+              )}
               {showVi && (
-                <p className="mt-2.5 rounded-xl bg-[#faf8f5] p-4 text-sm leading-relaxed text-stone-700 dark:bg-[#14171c] dark:text-stone-300">
+                <p className="animate-fade-up mt-2.5 rounded-xl bg-[#faf8f5] p-4 text-sm leading-relaxed text-stone-700 dark:bg-[#14171c] dark:text-stone-300">
                   {task.modelAnswer.translationVi}
                 </p>
               )}

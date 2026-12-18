@@ -18,6 +18,7 @@ import { ALL_UNITS } from './data';
 import type { LessonTab } from './types/curriculum';
 import { useProgress } from './hooks/useProgress';
 import { useSpeech } from './hooks/useSpeech';
+import { TranslationProvider, useTranslation } from './context/TranslationContext';
 import { BrandLogo } from './components/BrandLogo';
 import { Dashboard } from './components/Dashboard';
 import { UnitStudio } from './components/UnitStudio';
@@ -65,6 +66,25 @@ function routeToHash(route: AppRoute): string {
 }
 
 export default function App() {
+  const [sessionNonce, setSessionNonce] = useState(0);
+  return (
+    <TranslationProvider resetSignal={sessionNonce}>
+      <AppShell
+        sessionNonce={sessionNonce}
+        onBumpSession={() => setSessionNonce((n) => n + 1)}
+      />
+    </TranslationProvider>
+  );
+}
+
+function AppShell({
+  sessionNonce,
+  onBumpSession,
+}: {
+  sessionNonce: number;
+  onBumpSession: () => void;
+}) {
+  const { showVi, toggleShowVi } = useTranslation();
   const {
     progress,
     toggleTheme,
@@ -84,7 +104,6 @@ export default function App() {
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [sessionNonce, setSessionNonce] = useState(0);
 
   const navigate = useCallback(
     (next: AppRoute) => {
@@ -141,7 +160,7 @@ export default function App() {
   const handleResetSession = () => {
     speech.stop();
     resetProgress();
-    setSessionNonce((n) => n + 1);
+    onBumpSession();
   };
 
   const activeUnit =
@@ -321,6 +340,27 @@ export default function App() {
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* Global Translation Toggle (Default: OFF / English-first) */}
+          <button
+            type="button"
+            onClick={toggleShowVi}
+            title={
+              showVi
+                ? 'Đang hiện dịch tiếng Việt — nhấn để tắt (học tiếng Anh thuần)'
+                : 'Đang tắt dịch tiếng Việt — nhấn để bật dịch hỗ trợ'
+            }
+            className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition active:scale-95 ${
+              showVi
+                ? 'border-teal-600 bg-teal-50 text-teal-800 dark:border-teal-400 dark:bg-teal-500/20 dark:text-teal-200'
+                : 'border-stone-200/90 bg-white text-stone-600 hover:border-stone-300 hover:text-stone-900 dark:border-white/[0.08] dark:bg-[#181b21] dark:text-stone-300'
+            }`}
+          >
+            <Languages className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+            <span className="hidden xs:inline sm:inline">
+              {showVi ? 'Dịch: Bật' : 'Dịch: Tắt'}
+            </span>
+          </button>
+
           {/* Search Trigger */}
           <button
             type="button"

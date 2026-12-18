@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Eye, EyeOff, Headphones, Play, Square, Volume2, Gauge } from 'lucide-react';
 import type { ScriptLine, UnitData, UserProgress } from '../../types/curriculum';
+import { useTranslation } from '../../context/TranslationContext';
 import { ExamTipBox } from '../ExamTipBox';
 import { ExerciseEngine } from '../ExerciseEngine';
 
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export function ListeningTab({ unit, progress, onRecordScore, speech }: Props) {
+  const { showVi } = useTranslation();
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [showScript, setShowScript] = useState(false);
   const [rate, setRate] = useState(0.95);
@@ -72,10 +74,14 @@ export function ListeningTab({ unit, progress, onRecordScore, speech }: Props) {
           </div>
 
           <h3 className="font-editorial mt-2 text-xl font-semibold text-white">{section.title}</h3>
-          <p className="mt-0.5 text-sm text-sky-100">{section.titleVi}</p>
-          <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-slate-200">
-            {section.contextVi}
-          </p>
+          {showVi && (
+            <>
+              <p className="animate-fade-up mt-0.5 text-sm text-sky-100">{section.titleVi}</p>
+              <p className="animate-fade-up mt-2.5 max-w-2xl text-sm leading-relaxed text-slate-200">
+                {section.contextVi}
+              </p>
+            </>
+          )}
 
           {/* Controls */}
           <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-black/20 p-4">

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BookOpen, ChevronDown, Highlighter, Volume2 } from 'lucide-react';
 import type { UnitData, UserProgress } from '../../types/curriculum';
+import { useTranslation } from '../../context/TranslationContext';
 import { ExamTipBox } from '../ExamTipBox';
 import { ExerciseEngine } from '../ExerciseEngine';
 
@@ -12,10 +13,12 @@ interface Props {
 }
 
 export function ReadingTab({ unit, progress, onRecordScore, onSpeak }: Props) {
+  const { showVi } = useTranslation();
   const [selectedPassageIdx, setSelectedPassageIdx] = useState(0);
   const [fontSize, setFontSize] = useState<'base' | 'lg' | 'xl'>('lg');
   const [highlightedSentences, setHighlightedSentences] = useState<Record<string, boolean>>({});
   const [passageCollapsed, setPassageCollapsed] = useState(false);
+  const [revealedVocab, setRevealedVocab] = useState<Record<string, boolean>>({});
 
   const safeIdx = Math.min(selectedPassageIdx, Math.max(0, unit.reading.passages.length - 1));
   const passage = unit.reading.passages[safeIdx];
@@ -170,20 +173,34 @@ export function ReadingTab({ unit, progress, onRecordScore, onSpeak }: Props) {
 
                 {para.keyVocab && para.keyVocab.length > 0 && (
                   <div className="mt-4 flex flex-wrap gap-2 border-t border-stone-200/80 pt-3 dark:border-white/[0.08]">
-                    {para.keyVocab.map((kv, kIdx) => (
-                      <button
-                        key={kIdx}
-                        type="button"
-                        onClick={() => onSpeak(kv.word)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1 text-xs transition hover:border-[#1e3a5f] dark:border-white/10 dark:bg-[#181b21] dark:hover:border-teal-400"
-                      >
-                        <strong className="font-semibold text-[#1e3a5f] dark:text-teal-300">
-                          {kv.word}
-                        </strong>
-                        <span className="text-stone-400">:</span>
-                        <span className="text-stone-700 dark:text-stone-200">{kv.meaningVi}</span>
-                      </button>
-                    ))}
+                    {para.keyVocab.map((kv, kIdx) => {
+                      const vKey = `${passage.id}-${pIdx}-${kIdx}`;
+                      const showMeaning = showVi || Boolean(revealedVocab[vKey]);
+                      return (
+                        <button
+                          key={kIdx}
+                          type="button"
+                          onClick={() => {
+                            onSpeak(kv.word);
+                            setRevealedVocab((p) => ({ ...p, [vKey]: !p[vKey] }));
+                          }}
+                          title="Nhấn để nghe phát âm & xem nghĩa Việt"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1 text-xs transition hover:border-[#1e3a5f] dark:border-white/10 dark:bg-[#181b21] dark:hover:border-teal-400"
+                        >
+                          <strong className="font-semibold text-[#1e3a5f] dark:text-teal-300">
+                            {kv.word}
+                          </strong>
+                          {showMeaning && (
+                            <>
+                              <span className="text-stone-400">:</span>
+                              <span className="text-stone-700 dark:text-stone-200">
+                                {kv.meaningVi}
+                              </span>
+                            </>
+                          )}
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>

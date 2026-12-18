@@ -1,7 +1,10 @@
 import { Lightbulb } from 'lucide-react';
 import type { ExamTip } from '../types/curriculum';
+import { useTranslation } from '../context/TranslationContext';
 
 export function ExamTipBox({ tip }: { tip: ExamTip }) {
+  const { showVi } = useTranslation();
+
   return (
     <div className="rounded-xl border border-amber-200/80 border-l-4 border-l-amber-500 bg-amber-50/60 p-5 dark:border-amber-500/25 dark:border-l-amber-400 dark:bg-amber-950/20">
       <div className="flex items-start gap-3">
@@ -11,9 +14,11 @@ export function ExamTipBox({ tip }: { tip: ExamTip }) {
             IELTS Exam Tip — {tip.title}
           </p>
           <p className="text-stone-700 dark:text-stone-200">{tip.contentEn}</p>
-          <p className="text-stone-800 dark:text-amber-100/90">
-            <span className="font-semibold">Mẹo tiếng Việt:</span> {tip.contentVi}
-          </p>
+          {showVi && (
+            <p className="animate-fade-up text-stone-800 dark:text-amber-100/90">
+              <span className="font-semibold">Mẹo tiếng Việt:</span> {tip.contentVi}
+            </p>
+          )}
         </div>
       </div>
     </div>

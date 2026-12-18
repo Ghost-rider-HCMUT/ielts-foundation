@@ -3,12 +3,14 @@ import {
   Bookmark,
   CheckCircle2,
   Clock,
+  Languages,
   Layers,
   LayoutGrid,
   MessageCircle,
   Volume2,
 } from 'lucide-react';
 import type { UnitData, UserProgress, VocabMastery } from '../../types/curriculum';
+import { useTranslation } from '../../context/TranslationContext';
 import { ExerciseEngine } from '../ExerciseEngine';
 import { FlashcardDeck } from '../FlashcardDeck';
 
@@ -29,8 +31,10 @@ export function VocabTab({
   onRecordScore,
   onSpeak,
 }: Props) {
-  const [viewMode, setViewMode] = useState<'list' | 'flashcard'>('list');
+  const { showVi } = useTranslation();
+  const [viewMode, setViewMode] = useState<'flashcard' | 'list'>('flashcard');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
+  const [peekedIds, setPeekedIds] = useState<Record<string, boolean>>({});
 
   const categories = useMemo(
     () => ['ALL', ...Array.from(new Set(unit.leadIn.vocab.map((v) => v.category)))],
@@ -62,9 +66,11 @@ export function VocabTab({
             <p className="font-editorial text-lg font-semibold text-stone-900 dark:text-white">
               {unit.leadIn.warmUpQuestionEn}
             </p>
-            <p className="text-sm text-stone-600 dark:text-stone-300">
-              {unit.leadIn.warmUpQuestionVi}
-            </p>
+            {showVi && (
+              <p className="animate-fade-up text-sm text-stone-600 dark:text-stone-300">
+                {unit.leadIn.warmUpQuestionVi}
+              </p>
+            )}
             {unit.leadIn.discussionPoints.length > 0 && (
               <ul className="mt-2 space-y-1 pt-1 text-sm text-stone-700 dark:text-stone-300">
                 {unit.leadIn.discussionPoints.map((pt, i) => (
@@ -90,18 +96,6 @@ export function VocabTab({
         <div className="inline-flex rounded-xl border border-stone-200 bg-white p-1 dark:border-white/10 dark:bg-[#181b21]">
           <button
             type="button"
-            onClick={() => setViewMode('list')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition ${
-              viewMode === 'list'
-                ? 'bg-[#1e3a5f] text-white dark:bg-teal-600'
-                : 'text-stone-600 hover:text-stone-900 dark:text-stone-300'
-            }`}
-          >
-            <LayoutGrid className="h-3.5 w-3.5" />
-            Danh sách
-          </button>
-          <button
-            type="button"
             onClick={() => setViewMode('flashcard')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition ${
               viewMode === 'flashcard'
@@ -111,6 +105,18 @@ export function VocabTab({
           >
             <Layers className="h-3.5 w-3.5" />
             Flashcard 3D
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('list')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition ${
+              viewMode === 'list'
+                ? 'bg-[#1e3a5f] text-white dark:bg-teal-600'
+                : 'text-stone-600 hover:text-stone-900 dark:text-stone-300'
+            }`}
+          >
+            <LayoutGrid className="h-3.5 w-3.5" />
+            Danh sách
           </button>
         </div>
       </div>
@@ -196,12 +202,23 @@ export function VocabTab({
                   </div>
 
                   <div>
-                    <p className="text-[15px] font-semibold text-[#1e3a5f] dark:text-teal-300">
-                      {v.meaningVi}
-                    </p>
-                    <p className="mt-0.5 text-sm text-stone-600 dark:text-stone-300">
+                    <p className="text-sm font-medium text-stone-700 dark:text-stone-200">
                       {v.meaningEn}
                     </p>
+                    {showVi || peekedIds[v.id] ? (
+                      <p className="animate-fade-up mt-1 text-[15px] font-semibold text-[#1e3a5f] dark:text-teal-300">
+                        {v.meaningVi}
+                      </p>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setPeekedIds((p) => ({ ...p, [v.id]: true }))}
+                        className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline dark:text-teal-400"
+                      >
+                        <Languages className="h-3.5 w-3.5" />
+                        Xem nghĩa Việt
+                      </button>
+                    )}
                   </div>
 
                   <div className="rounded-xl bg-[#faf8f5] p-3.5 text-sm dark:bg-[#13161b]">
@@ -218,7 +235,11 @@ export function VocabTab({
                         <Volume2 className="h-4 w-4" />
                       </button>
                     </div>
-                    <p className="mt-1 text-stone-600 dark:text-stone-400">{v.exampleVi}</p>
+                    {(showVi || peekedIds[v.id]) && (
+                      <p className="animate-fade-up mt-1 text-stone-600 dark:text-stone-400">
+                        {v.exampleVi}
+                      </p>
+                    )}
                   </div>
 
                   {v.collocation && (

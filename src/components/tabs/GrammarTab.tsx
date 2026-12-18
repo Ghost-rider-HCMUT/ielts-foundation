@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertTriangle, CheckCircle2, ChevronDown, GraduationCap, Lightbulb, Volume2 } from 'lucide-react';
 import type { UnitData, UserProgress } from '../../types/curriculum';
+import { useTranslation } from '../../context/TranslationContext';
 import { ExerciseEngine } from '../ExerciseEngine';
 
 interface Props {
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function GrammarTab({ unit, progress, onRecordScore, onSpeak }: Props) {
+  const { showVi } = useTranslation();
   const [collapsedMap, setCollapsedMap] = useState<Record<string, boolean>>({});
 
   return (
@@ -98,9 +100,11 @@ export function GrammarTab({ unit, progress, onRecordScore, onSpeak }: Props) {
                           <p className="text-sm font-medium text-[#1e3a5f] dark:text-teal-300">
                             {u.example}
                           </p>
-                          <p className="text-xs text-stone-600 dark:text-stone-300">
-                            → {u.exampleVi}
-                          </p>
+                          {showVi && (
+                            <p className="animate-fade-up text-xs text-stone-600 dark:text-stone-300">
+                              → {u.exampleVi}
+                            </p>
+                          )}
                         </div>
                         <button
                           type="button"

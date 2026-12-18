@@ -7,8 +7,10 @@ import {
   HelpCircle,
   Eye,
   BookOpen,
+  Languages,
 } from 'lucide-react';
 import type { ExerciseItem, ExerciseSet } from '../types/curriculum';
+import { useTranslation } from '../context/TranslationContext';
 
 interface Props {
   exerciseSet: ExerciseSet;
@@ -39,6 +41,10 @@ function deterministicShuffle<T>(arr: T[], seedStr: string): T[] {
 }
 
 export function ExerciseEngine({ exerciseSet, savedScore, onComplete }: Props) {
+  const { showVi } = useTranslation();
+  const [localVi, setLocalVi] = useState(false);
+  const effectiveVi = showVi || localVi;
+
   const [mcqAnswers, setMcqAnswers] = useState<Record<string, number>>({});
   const [fillAnswers, setFillAnswers] = useState<Record<string, string>>({});
   const [tfngAnswers, setTfngAnswers] = useState<Record<string, string>>({});
@@ -161,7 +167,7 @@ export function ExerciseEngine({ exerciseSet, savedScore, onComplete }: Props) {
   return (
     <div className="overflow-hidden rounded-2xl border border-stone-200/90 bg-white shadow-[0_1px_2px_rgba(28,25,23,0.03)] dark:border-white/[0.08] dark:bg-[#181b21]">
       {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-100 px-6 py-5 dark:border-white/[0.07]">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-100 px-5 py-5 sm:px-6 dark:border-white/[0.07]">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2.5">
             <h4 className="font-editorial text-lg font-semibold text-stone-900 dark:text-white">
@@ -174,24 +180,43 @@ export function ExerciseEngine({ exerciseSet, savedScore, onComplete }: Props) {
               </span>
             )}
           </div>
-          <p className="text-sm font-medium text-teal-700 dark:text-teal-400">
-            {exerciseSet.titleVi}
-          </p>
+          {effectiveVi && (
+            <p className="animate-fade-up text-sm font-medium text-teal-700 dark:text-teal-400">
+              {exerciseSet.titleVi}
+            </p>
+          )}
           <p className="pt-0.5 text-sm leading-relaxed text-stone-700 dark:text-stone-200">
             {exerciseSet.instruction}
           </p>
-          {exerciseSet.instructionVi && (
-            <p className="text-sm text-stone-500 dark:text-stone-400">
+          {effectiveVi && exerciseSet.instructionVi && (
+            <p className="animate-fade-up text-sm text-stone-500 dark:text-stone-400">
               {exerciseSet.instructionVi}
             </p>
           )}
         </div>
-        {savedScore && (
-          <div className="inline-flex items-center gap-1.5 rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-800 dark:bg-teal-500/15 dark:text-teal-300">
-            <Sparkles className="h-3.5 w-3.5" />
-            Điểm: {savedScore.score}/{savedScore.total}
-          </div>
-        )}
+        <div className="flex items-center gap-2">
+          {!showVi && (
+            <button
+              type="button"
+              onClick={() => setLocalVi((v) => !v)}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition active:scale-95 ${
+                localVi
+                  ? 'border-teal-300 bg-teal-50 text-teal-800 dark:border-teal-500/40 dark:bg-teal-500/15 dark:text-teal-300'
+                  : 'border-stone-200 bg-[#faf8f5] text-stone-600 hover:bg-stone-100 dark:border-white/10 dark:bg-[#14171c] dark:text-stone-300'
+              }`}
+              title="Bật/tắt dịch tiếng Việt cho bài tập này"
+            >
+              <Languages className="h-3.5 w-3.5" />
+              {localVi ? 'Ẩn dịch' : 'Dịch đề'}
+            </button>
+          )}
+          {savedScore && (
+            <div className="inline-flex items-center gap-1.5 rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-800 dark:bg-teal-500/15 dark:text-teal-300">
+              <Sparkles className="h-3.5 w-3.5" />
+              {savedScore.score}/{savedScore.total}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Optional Word Bank */}
@@ -240,8 +265,8 @@ export function ExerciseEngine({ exerciseSet, savedScore, onComplete }: Props) {
                         <p className="text-[15px] font-medium leading-relaxed text-stone-900 dark:text-stone-100">
                           {item.prompt}
                         </p>
-                        {item.promptVi && (
-                          <p className="mt-0.5 text-sm text-stone-500 dark:text-stone-400">
+                        {effectiveVi && item.promptVi && (
+                          <p className="animate-fade-up mt-0.5 text-sm text-stone-500 dark:text-stone-400">
                             {item.promptVi}
                           </p>
                         )}
@@ -295,8 +320,8 @@ export function ExerciseEngine({ exerciseSet, savedScore, onComplete }: Props) {
                         <p className="text-[15px] font-medium leading-relaxed text-stone-900 dark:text-stone-100">
                           {item.prompt}
                         </p>
-                        {item.promptVi && (
-                          <p className="mt-0.5 text-sm text-stone-500 dark:text-stone-400">
+                        {effectiveVi && item.promptVi && (
+                          <p className="animate-fade-up mt-0.5 text-sm text-stone-500 dark:text-stone-400">
                             {item.promptVi}
                           </p>
                         )}
@@ -391,8 +416,8 @@ export function ExerciseEngine({ exerciseSet, savedScore, onComplete }: Props) {
                         <p className="text-[15px] font-medium text-stone-900 dark:text-stone-100">
                           {item.prompt}
                         </p>
-                        {item.promptVi && (
-                          <p className="mt-0.5 text-sm text-stone-500 dark:text-stone-400">
+                        {effectiveVi && item.promptVi && (
+                          <p className="animate-fade-up mt-0.5 text-sm text-stone-500 dark:text-stone-400">
                             {item.promptVi}
                           </p>
                         )}
