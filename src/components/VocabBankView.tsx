@@ -152,7 +152,7 @@ export function VocabBankView({ units, progress, onSetVocabMastery, onSpeak }: P
           onSpeak={onSpeak}
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {filtered.map((item) => {
             const st = progress.vocabMastery[item.id] || 'new';
             return (

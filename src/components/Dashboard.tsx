@@ -45,7 +45,7 @@ export function Dashboard({
             <h1 className="font-editorial text-3xl font-semibold tracking-tight text-stone-900 sm:text-[34px] sm:leading-[1.2] dark:text-white">
               Mindset for IELTS Foundation
             </h1>
-            <p className="max-w-xl text-[14.5px] leading-relaxed text-stone-600 dark:text-stone-300">
+            <p className="max-w-2xl text-[15px] leading-relaxed text-stone-600 dark:text-stone-300">
               Lộ trình học chi tiết <strong>10 Units · 70 bài học A–Z</strong> theo sát giáo trình
               gốc: Từ vựng + Flashcard 3D, Ngữ pháp trọng tâm, Reading, Listening có Script &amp; Audio,
               Speaking Studio, Writing Workshop và Mini Test chấm điểm trực tiếp.

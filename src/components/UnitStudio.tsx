@@ -95,7 +95,7 @@ export function UnitStudio({
   return (
     <div className="space-y-6 sm:space-y-7">
       {/* Responsive Sticky Lesson Bar */}
-      <div className="sticky top-14 z-20 -mx-4 border-b border-stone-200/90 bg-[#faf8f5]/95 px-4 backdrop-blur-md sm:-mx-7 sm:px-7 lg:-mx-10 lg:px-10 dark:border-white/[0.08] dark:bg-[#111317]/95">
+      <div className="sticky top-14 z-20 -mx-4 border-b border-stone-200/90 bg-[#faf8f5]/95 px-4 backdrop-blur-md sm:-mx-7 sm:px-7 lg:-mx-10 lg:px-10 xl:-mx-12 xl:px-12 2xl:-mx-14 2xl:px-14 dark:border-white/[0.08] dark:bg-[#111317]/95">
         <div className="flex items-center justify-between gap-2">
           {/* Mobile Compact Dropdown Trigger (< sm) */}
           <div className="relative py-2 sm:hidden">

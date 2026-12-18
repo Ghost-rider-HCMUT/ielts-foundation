@@ -147,7 +147,7 @@ export function VocabTab({
           onSpeak={onSpeak}
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {filteredVocab.map((v) => {
             const mastery = progress.vocabMastery[v.id] || 'new';
             const bookmarked = progress.bookmarks.includes(`vocab:${v.id}`);

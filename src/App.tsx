@@ -111,6 +111,15 @@ function AppShell({
   );
   const [allUnitsData, setAllUnitsData] = useState<UnitData[] | null>(null);
   const [isLoadingData, setIsLoadingData] = useState(false);
+  const [fontScale, setFontScale] = useState<number>(1);
+
+  // Sync user reading text scale (A- / A / A+) to CSS variable; resets on reload
+  useEffect(() => {
+    document.documentElement.style.setProperty('--user-font-scale', String(fontScale));
+    return () => {
+      document.documentElement.style.setProperty('--user-font-scale', '1');
+    };
+  }, [fontScale]);
 
   // Dynamically load active unit chunk when navigating to a unit
   useEffect(() => {
@@ -207,6 +216,7 @@ function AppShell({
   const handleResetSession = () => {
     speech.stop();
     resetProgress();
+    setFontScale(1);
     onBumpSession();
   };
 
@@ -389,6 +399,31 @@ function AppShell({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* Quick Global Text Size Adjuster (A- / A / A+) for classroom projectors & reading comfort */}
+          <div
+            className="hidden h-9 items-center rounded-lg border border-stone-200/90 bg-white p-0.5 text-xs md:inline-flex dark:border-white/[0.08] dark:bg-[#181b21]"
+            title="Chỉnh cỡ chữ toàn trang"
+          >
+            {[
+              { scale: 0.92, label: 'A-' },
+              { scale: 1, label: 'A' },
+              { scale: 1.1, label: 'A+' },
+            ].map((opt) => (
+              <button
+                key={opt.label}
+                type="button"
+                onClick={() => setFontScale(opt.scale)}
+                className={`h-full rounded-md px-2 font-semibold transition ${
+                  fontScale === opt.scale
+                    ? 'bg-[#1e3a5f] text-white dark:bg-teal-600'
+                    : 'text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
           {/* Global Translation Toggle (Default: OFF / English-first) */}
           <button
             type="button"
@@ -497,22 +532,24 @@ function AppShell({
         </aside>
       </div>
 
-      <div className="mx-auto flex max-w-[1440px]">
+      <div className="mx-auto flex max-w-[1760px]">
         {/* Desktop Collapsible Sidebar */}
         <aside
           className={`sticky top-14 hidden h-[calc(100vh-3.5rem)] shrink-0 overflow-hidden border-r border-stone-200/80 bg-[#f6f4ef] transition-all duration-300 ease-out lg:block dark:border-white/[0.07] dark:bg-[#14171c] ${
-            desktopSidebarOpen ? 'w-64 opacity-100' : 'w-0 border-r-0 opacity-0'
+            desktopSidebarOpen ? 'w-64 opacity-100 xl:w-72' : 'w-0 border-r-0 opacity-0'
           }`}
         >
-          <div className="h-full w-64 overflow-y-auto px-3 py-5">{sidebarContent}</div>
+          <div className="h-full w-64 overflow-y-auto px-3 py-5 xl:w-72 xl:px-4">{sidebarContent}</div>
         </aside>
 
-        {/* Main Content Canvas */}
-        <main className="min-w-0 flex-1 px-4 py-6 sm:px-7 sm:py-8 lg:px-10">
+        {/* Main Content Canvas — scales generously on large monitors */}
+        <main className="min-w-0 flex-1 px-4 py-6 sm:px-7 sm:py-8 lg:px-10 xl:px-12 2xl:px-14">
           <div
             key={viewKey}
             className={`animate-fade-up mx-auto transition-all duration-300 ${
-              desktopSidebarOpen ? 'max-w-4xl' : 'max-w-5xl'
+              desktopSidebarOpen
+                ? 'max-w-4xl xl:max-w-5xl 2xl:max-w-6xl'
+                : 'max-w-5xl xl:max-w-6xl 2xl:max-w-7xl'
             }`}
           >
             {route.view === 'dashboard' && (

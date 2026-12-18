@@ -4,35 +4,70 @@
 
 @layer base {
   :root {
-    --font-sans: Arial, Helvetica, sans-serif;
-    --font-serif: Arial, Helvetica, sans-serif;
+    --font-sans: Arial, 'Helvetica Neue', Helvetica, sans-serif;
+    --font-serif: Arial, 'Helvetica Neue', Helvetica, sans-serif;
     --font-mono: Consolas, 'Courier New', ui-monospace, monospace;
+    --user-font-scale: 1;
   }
 
+  /* Responsive base typography scale: scales entire rem-based UI cleanly on large monitors */
   html {
+    font-size: calc(15.5px * var(--user-font-scale));
     text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     scroll-behavior: smooth;
+  }
+
+  @media (min-width: 640px) {
+    html {
+      font-size: calc(16px * var(--user-font-scale));
+    }
+  }
+
+  @media (min-width: 1280px) {
+    html {
+      font-size: calc(17px * var(--user-font-scale));
+    }
+  }
+
+  @media (min-width: 1536px) {
+    html {
+      font-size: calc(18px * var(--user-font-scale));
+    }
   }
 
   body {
     font-family: var(--font-sans);
     background-color: #faf8f5;
     color: #1c1917;
-    line-height: 1.6;
+    line-height: 1.68;
+    letter-spacing: 0.008em;
     overflow-x: hidden;
   }
 
   html.dark body {
     background-color: #111317;
-    color: #edece8;
+    color: #f0efe9;
   }
 
-  .font-editorial {
-    font-family: var(--font-serif);
+  /* Headings: crisp, legible Arial hierarchy without overly tight squeezing on Vietnamese diacritics */
+  h1, h2, h3, h4, .font-editorial {
+    font-family: var(--font-sans);
+    letter-spacing: -0.005em;
+  }
+
+  /* Optimal reading prose helper for long English passages */
+  .reading-prose {
+    max-width: 72ch;
+    line-height: 1.85;
+    letter-spacing: 0.01em;
+    word-spacing: 0.02em;
   }
 
   code, pre, .font-mono {
     font-family: var(--font-mono);
+    letter-spacing: 0;
   }
 }
 

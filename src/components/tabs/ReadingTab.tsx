@@ -167,7 +167,7 @@ export function ReadingTab({ unit, progress, onRecordScore, onSpeak }: Props) {
                 </div>
 
                 <p
-                  className={`font-editorial whitespace-pre-line text-stone-900 dark:text-stone-100 ${textSizeClass}`}
+                  className={`reading-prose whitespace-pre-line text-stone-900 dark:text-stone-100 ${textSizeClass}`}
                 >
                   {para.text}
                 </p>

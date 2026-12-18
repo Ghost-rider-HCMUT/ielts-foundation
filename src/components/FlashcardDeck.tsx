@@ -97,7 +97,7 @@ export function FlashcardDeck({ items, masteryMap, onSetMastery, onSpeak }: Prop
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
+    <div className="mx-auto max-w-2xl space-y-5 xl:max-w-3xl">
       {/* Top Deck Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium text-stone-600 dark:text-stone-300">
         <span>
