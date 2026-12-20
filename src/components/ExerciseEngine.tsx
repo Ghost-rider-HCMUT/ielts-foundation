@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   XCircle,
@@ -9,7 +9,7 @@ import {
   BookOpen,
   Languages,
 } from 'lucide-react';
-import type { ExerciseItem, ExerciseSet } from '../types/curriculum';
+import type { ExerciseDraft, ExerciseItem, ExerciseSet } from '../types/curriculum';
 import { useTranslation } from '../context/TranslationContext';
 import { isFillAnswerCorrect, isSentenceMatch, normalizeAnswer } from '../utils/answerMatch';
 import { ViSlot } from './ViSlot';
@@ -17,6 +17,8 @@ import { ViSlot } from './ViSlot';
 interface Props {
   exerciseSet: ExerciseSet;
   savedScore?: { score: number; total: number };
+  savedDraft?: ExerciseDraft;
+  onSaveDraft?: (exerciseSetId: string, draft: ExerciseDraft | null) => void;
   onComplete: (exerciseSetId: string, score: number, total: number) => void;
 }
 
@@ -34,18 +36,64 @@ function deterministicShuffle<T>(arr: T[], seedStr: string): T[] {
   return copy;
 }
 
-export function ExerciseEngine({ exerciseSet, savedScore, onComplete }: Props) {
+export function ExerciseEngine({
+  exerciseSet,
+  savedScore,
+  savedDraft,
+  onSaveDraft,
+  onComplete,
+}: Props) {
   const { showVi } = useTranslation();
   const [localVi, setLocalVi] = useState(false);
   const effectiveVi = showVi || localVi;
 
-  const [mcqAnswers, setMcqAnswers] = useState<Record<string, number>>({});
-  const [fillAnswers, setFillAnswers] = useState<Record<string, string>>({});
-  const [tfngAnswers, setTfngAnswers] = useState<Record<string, string>>({});
-  const [matchAnswers, setMatchAnswers] = useState<Record<string, Record<number, string>>>({});
-  const [reorderAnswers, setReorderAnswers] = useState<Record<string, number[]>>({});
-  const [checked, setChecked] = useState(false);
+  const [mcqAnswers, setMcqAnswers] = useState<Record<string, number>>(
+    () => savedDraft?.mcq || {},
+  );
+  const [fillAnswers, setFillAnswers] = useState<Record<string, string>>(
+    () => savedDraft?.fill || {},
+  );
+  const [tfngAnswers, setTfngAnswers] = useState<Record<string, string>>(
+    () => savedDraft?.tfng || {},
+  );
+  const [matchAnswers, setMatchAnswers] = useState<Record<string, Record<number, string>>>(
+    () => savedDraft?.match || {},
+  );
+  const [reorderAnswers, setReorderAnswers] = useState<Record<string, number[]>>(
+    () => savedDraft?.reorder || {},
+  );
+  const [checked, setChecked] = useState<boolean>(() => Boolean(savedDraft?.checked));
   const [showHints, setShowHints] = useState<Record<string, boolean>>({});
+
+  // Sync draft state upward (persists to device automatically in Installed App mode)
+  useEffect(() => {
+    if (!onSaveDraft) return;
+    const hasAny =
+      checked ||
+      Object.keys(mcqAnswers).length > 0 ||
+      Object.values(fillAnswers).some((v) => v.length > 0) ||
+      Object.keys(tfngAnswers).length > 0 ||
+      Object.keys(matchAnswers).length > 0 ||
+      Object.keys(reorderAnswers).length > 0;
+    if (!hasAny) return;
+    onSaveDraft(exerciseSet.id, {
+      mcq: mcqAnswers,
+      fill: fillAnswers,
+      tfng: tfngAnswers,
+      match: matchAnswers,
+      reorder: reorderAnswers,
+      checked,
+    });
+  }, [
+    exerciseSet.id,
+    mcqAnswers,
+    fillAnswers,
+    tfngAnswers,
+    matchAnswers,
+    reorderAnswers,
+    checked,
+    onSaveDraft,
+  ]);
 
   const shuffledMatchRights = useMemo(() => {
     const map: Record<string, string[]> = {};
@@ -109,6 +157,7 @@ export function ExerciseEngine({ exerciseSet, savedScore, onComplete }: Props) {
     setReorderAnswers({});
     setChecked(false);
     setShowHints({});
+    onSaveDraft?.(exerciseSet.id, null);
   };
 
   const handleRevealAll = () => {

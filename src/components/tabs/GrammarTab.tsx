@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AlertTriangle, CheckCircle2, ChevronDown, GraduationCap, Lightbulb, Volume2 } from 'lucide-react';
-import type { UnitData, UserProgress } from '../../types/curriculum';
+import type { ExerciseDraft, UnitData, UserProgress } from '../../types/curriculum';
 import { useTranslation } from '../../context/TranslationContext';
 import { ExerciseEngine } from '../ExerciseEngine';
 import { ViSlot } from '../ViSlot';
@@ -9,10 +9,17 @@ interface Props {
   unit: UnitData;
   progress: UserProgress;
   onRecordScore: (id: string, score: number, total: number) => void;
+  onSaveExerciseDraft: (id: string, draft: ExerciseDraft | null) => void;
   onSpeak: (text: string) => void;
 }
 
-export function GrammarTab({ unit, progress, onRecordScore, onSpeak }: Props) {
+export function GrammarTab({
+  unit,
+  progress,
+  onRecordScore,
+  onSaveExerciseDraft,
+  onSpeak,
+}: Props) {
   const { showVi } = useTranslation();
   const [collapsedMap, setCollapsedMap] = useState<Record<string, boolean>>({});
 
@@ -215,6 +222,8 @@ export function GrammarTab({ unit, progress, onRecordScore, onSpeak }: Props) {
               key={ex.id}
               exerciseSet={ex}
               savedScore={progress.exerciseScores[ex.id]}
+              savedDraft={progress.exerciseDrafts?.[ex.id]}
+              onSaveDraft={onSaveExerciseDraft}
               onComplete={onRecordScore}
             />
           ))}

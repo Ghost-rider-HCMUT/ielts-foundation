@@ -241,16 +241,28 @@ export interface UnitData {
 
 export type VocabMastery = 'new' | 'learning' | 'mastered';
 
+export interface ExerciseDraft {
+  mcq: Record<string, number>;
+  fill: Record<string, string>;
+  tfng: Record<string, string>;
+  match: Record<string, Record<number, string>>;
+  reorder: Record<string, number[]>;
+  checked: boolean;
+}
+
 export interface UserProgress {
-  completedLessons: Record<string, boolean>; // `${unitId}:${tab}`
-  exerciseScores: Record<string, { score: number; total: number; updatedAt: string }>; // `${exerciseSetId}`
-  vocabMastery: Record<string, VocabMastery>; // `${vocabId}`
-  bookmarks: string[]; // `${unitId}:${tab}` or `vocab:${vocabId}`
-  notes: Record<string, string>; // `${unitId}:${tab}` -> user note text
-  writingDrafts: Record<string, string>; // `${writingTaskId}` -> draft text
+  completedLessons: Record<string, boolean>;
+  exerciseScores: Record<string, { score: number; total: number; updatedAt: string }>;
+  exerciseDrafts?: Record<string, ExerciseDraft>;
+  vocabMastery: Record<string, VocabMastery>;
+  bookmarks: string[];
+  notes: Record<string, string>;
+  writingDrafts: Record<string, string>;
   xp: number;
   streakDays: number;
-  lastStudyDate: string; // YYYY-MM-DD
+  lastStudyDate: string;
   lastVisited: { unitId: string; tab: LessonTab };
   theme: 'light' | 'dark';
+  fontScale?: number;
+  showVi?: boolean;
 }

@@ -1,14 +1,15 @@
 import { Trophy } from 'lucide-react';
-import type { UnitData, UserProgress } from '../../types/curriculum';
+import type { ExerciseDraft, UnitData, UserProgress } from '../../types/curriculum';
 import { ExerciseEngine } from '../ExerciseEngine';
 
 interface Props {
   unit: UnitData;
   progress: UserProgress;
   onRecordScore: (id: string, score: number, total: number) => void;
+  onSaveExerciseDraft: (id: string, draft: ExerciseDraft | null) => void;
 }
 
-export function ReviewTab({ unit, progress, onRecordScore }: Props) {
+export function ReviewTab({ unit, progress, onRecordScore, onSaveExerciseDraft }: Props) {
   const totalQuestions = unit.reviewQuiz.exercises.reduce((acc, ex) => acc + ex.items.length, 0);
   const earnedQuestions = unit.reviewQuiz.exercises.reduce(
     (acc, ex) => acc + (progress.exerciseScores[ex.id]?.score || 0),
@@ -52,6 +53,8 @@ export function ReviewTab({ unit, progress, onRecordScore }: Props) {
             key={ex.id}
             exerciseSet={ex}
             savedScore={progress.exerciseScores[ex.id]}
+            savedDraft={progress.exerciseDrafts?.[ex.id]}
+            onSaveDraft={onSaveExerciseDraft}
             onComplete={onRecordScore}
           />
         ))}

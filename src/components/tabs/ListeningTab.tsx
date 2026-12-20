@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Eye, EyeOff, Headphones, Play, Square, Volume2, Gauge } from 'lucide-react';
-import type { ScriptLine, UnitData, UserProgress } from '../../types/curriculum';
+import type { ExerciseDraft, ScriptLine, UnitData, UserProgress } from '../../types/curriculum';
 import { useTranslation } from '../../context/TranslationContext';
 import { ExamTipBox } from '../ExamTipBox';
 import { ExerciseEngine } from '../ExerciseEngine';
@@ -11,6 +11,7 @@ interface Props {
   unit: UnitData;
   progress: UserProgress;
   onRecordScore: (id: string, score: number, total: number) => void;
+  onSaveExerciseDraft: (id: string, draft: ExerciseDraft | null) => void;
   speech: {
     supported: boolean;
     playScript: (lines: ScriptLine[], startIndex?: number, rate?: number) => void;
@@ -20,7 +21,13 @@ interface Props {
   };
 }
 
-export function ListeningTab({ unit, progress, onRecordScore, speech }: Props) {
+export function ListeningTab({
+  unit,
+  progress,
+  onRecordScore,
+  onSaveExerciseDraft,
+  speech,
+}: Props) {
   const { showVi } = useTranslation();
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [showScript, setShowScript] = useState(false);
@@ -193,6 +200,8 @@ export function ListeningTab({ unit, progress, onRecordScore, speech }: Props) {
             key={ex.id}
             exerciseSet={ex}
             savedScore={progress.exerciseScores[ex.id]}
+            savedDraft={progress.exerciseDrafts?.[ex.id]}
+            onSaveDraft={onSaveExerciseDraft}
             onComplete={onRecordScore}
           />
         ))}

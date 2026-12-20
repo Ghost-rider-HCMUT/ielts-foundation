@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   BookOpen,
   CheckCircle2,
+  Download,
+  HardDrive,
   Home,
   Languages,
   Loader2,
@@ -19,6 +21,7 @@ import { UNIT_SUMMARIES } from './data/unitSummaries';
 import { getCachedUnit, loadAllUnits, loadUnit } from './data/unitLoader';
 import type { LessonTab, UnitData } from './types/curriculum';
 import { useProgress } from './hooks/useProgress';
+import { usePwaInstall } from './hooks/usePwaInstall';
 import { useSpeech } from './hooks/useSpeech';
 import { TranslationProvider, useTranslation } from './context/TranslationContext';
 import { BrandLogo } from './components/BrandLogo';
@@ -27,6 +30,7 @@ import { UnitStudio } from './components/UnitStudio';
 import { VocabBankView } from './components/VocabBankView';
 import { GrammarHubView } from './components/GrammarHubView';
 import { SearchModal } from './components/SearchModal';
+import { InstallAppModal } from './components/InstallAppModal';
 import { TRACKABLE_TABS } from './utils/themeColors';
 
 type AppRoute =
@@ -68,10 +72,18 @@ function routeToHash(route: AppRoute): string {
 }
 
 export default function App() {
+  const pwa = usePwaInstall();
+  const progressApi = useProgress(pwa.isAppMode);
   const [sessionNonce, setSessionNonce] = useState(0);
+
   return (
-    <TranslationProvider resetSignal={sessionNonce}>
+    <TranslationProvider
+      showVi={Boolean(progressApi.progress.showVi)}
+      onChangeShowVi={progressApi.setShowViPref}
+    >
       <AppShell
+        pwa={pwa}
+        progressApi={progressApi}
         sessionNonce={sessionNonce}
         onBumpSession={() => setSessionNonce((n) => n + 1)}
       />
@@ -80,9 +92,13 @@ export default function App() {
 }
 
 function AppShell({
+  pwa,
+  progressApi,
   sessionNonce,
   onBumpSession,
 }: {
+  pwa: ReturnType<typeof usePwaInstall>;
+  progressApi: ReturnType<typeof useProgress>;
   sessionNonce: number;
   onBumpSession: () => void;
 }) {
@@ -90,15 +106,19 @@ function AppShell({
   const {
     progress,
     toggleTheme,
+    setFontScale,
     setLastVisited,
     toggleLessonComplete,
     recordExerciseScore,
+    saveExerciseDraft,
     setVocabMastery,
     toggleBookmark,
     saveNote,
     saveWritingDraft,
+    exportProgress,
+    importProgress,
     resetProgress,
-  } = useProgress();
+  } = progressApi;
 
   const speech = useSpeech();
 
@@ -106,20 +126,14 @@ function AppShell({
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [installModalOpen, setInstallModalOpen] = useState(false);
   const [loadedUnit, setLoadedUnit] = useState<UnitData | null>(() =>
     route.view === 'unit' ? getCachedUnit(route.unitId) || null : null,
   );
   const [allUnitsData, setAllUnitsData] = useState<UnitData[] | null>(null);
   const [isLoadingData, setIsLoadingData] = useState(false);
-  const [fontScale, setFontScale] = useState<number>(1);
 
-  // Sync user reading text scale (A- / A / A+) to CSS variable; resets on reload
-  useEffect(() => {
-    document.documentElement.style.setProperty('--user-font-scale', String(fontScale));
-    return () => {
-      document.documentElement.style.setProperty('--user-font-scale', '1');
-    };
-  }, [fontScale]);
+  const fontScale = progress.fontScale ?? 1;
 
   // Dynamically load active unit chunk when navigating to a unit
   useEffect(() => {
@@ -195,13 +209,13 @@ function AppShell({
       } else if (e.key === 'Escape') {
         setMobileDrawerOpen(false);
         setSearchOpen(false);
+        setInstallModalOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Prevent background page scroll while mobile drawer is open
   useEffect(() => {
     if (mobileDrawerOpen) {
       document.body.style.overflow = 'hidden';
@@ -214,9 +228,14 @@ function AppShell({
   }, [mobileDrawerOpen]);
 
   const handleResetSession = () => {
+    if (pwa.isAppMode) {
+      const ok = window.confirm(
+        'Bạn đang ở Chế độ App đã lưu trên máy. Bạn có chắc muốn xóa toàn bộ tiến độ, ghi chú và bài làm đã lưu không?',
+      );
+      if (!ok) return;
+    }
     speech.stop();
     resetProgress();
-    setFontScale(1);
     onBumpSession();
   };
 
@@ -327,12 +346,51 @@ function AppShell({
         </div>
       </div>
 
-      {/* Subtle Session Note */}
-      <div className="mt-6 border-t border-stone-200/80 pt-4 text-xs leading-relaxed text-stone-600 dark:border-white/[0.08] dark:text-stone-300">
-        <p className="font-semibold text-stone-800 dark:text-stone-100">Chế độ tương tác lớp học</p>
-        <p className="mt-1">
-          Làm bài &amp; ghi chú trực tiếp. Tải lại trang (F5) để làm mới toàn bộ bài làm.
-        </p>
+      {/* Mode Status & Install / Backup Card */}
+      <div className="mt-6 border-t border-stone-200/80 pt-4 text-xs leading-relaxed dark:border-white/[0.08]">
+        {pwa.isAppMode ? (
+          <div className="space-y-2.5 rounded-xl border border-teal-200/80 bg-teal-50/70 p-3 dark:border-teal-500/30 dark:bg-teal-950/30">
+            <div className="flex items-center gap-1.5 font-semibold text-teal-900 dark:text-teal-200">
+              <HardDrive className="h-3.5 w-3.5 shrink-0" />
+              <span>Chế độ App · Tự lưu máy</span>
+            </div>
+            <p className="text-[11.5px] text-teal-800/90 dark:text-teal-300/90">
+              Toàn bộ tiến độ, đáp án, ghi chú &amp; bài viết đang tự lưu trên thiết bị này.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileDrawerOpen(false);
+                setInstallModalOpen(true);
+              }}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-teal-800 dark:bg-teal-600"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Sao lưu / Chuyển máy
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-2.5 rounded-xl border border-stone-200/90 bg-white p-3 dark:border-white/10 dark:bg-[#181b21]">
+            <p className="font-semibold text-stone-800 dark:text-stone-100">
+              Chế độ Web lớp học (F5 làm mới)
+            </p>
+            <p className="text-[11.5px] text-stone-600 dark:text-stone-300">
+              Muốn <strong>tự lưu lộ trình học vĩnh viễn</strong> trên máy &amp; học Offline? Hãy
+              lưu Icon về máy tính hoặc điện thoại!
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileDrawerOpen(false);
+                setInstallModalOpen(true);
+              }}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#1e3a5f] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#162d4b] dark:bg-teal-600 dark:hover:bg-teal-500"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Lưu Icon về máy
+            </button>
+          </div>
+        )}
       </div>
     </>
   );
@@ -380,18 +438,18 @@ function AppShell({
                 Mindset IELTS
               </p>
               <p className="mt-0.5 text-[10px] font-semibold tracking-widest text-teal-700 uppercase dark:text-teal-400">
-                Foundation
+                {pwa.isAppMode ? 'App · Đã lưu máy' : 'Foundation'}
               </p>
             </div>
           </button>
 
           {activeSummary && (
-            <div className="hidden min-w-0 items-center gap-2 border-l border-stone-200 pl-3 text-xs md:flex dark:border-white/10">
+            <div className="hidden min-w-0 items-center gap-2 border-l border-stone-200 pl-3 text-xs xl:flex dark:border-white/10">
               <span className="shrink-0 font-mono text-[11px] font-semibold text-stone-500 dark:text-stone-400">
                 UNIT {String(activeSummary.number).padStart(2, '0')}
               </span>
               <span className="text-stone-300 dark:text-stone-700">/</span>
-              <span className="max-w-[220px] truncate font-medium text-stone-800 dark:text-stone-200">
+              <span className="max-w-[200px] truncate font-medium text-stone-800 dark:text-stone-200">
                 {activeSummary.title}
               </span>
             </div>
@@ -399,9 +457,9 @@ function AppShell({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          {/* Quick Global Text Size Adjuster (A- / A / A+) for classroom projectors & reading comfort */}
+          {/* Quick Global Text Size Adjuster */}
           <div
-            className="hidden h-9 items-center rounded-lg border border-stone-200/90 bg-white p-0.5 text-xs md:inline-flex dark:border-white/[0.08] dark:bg-[#181b21]"
+            className="hidden h-9 items-center rounded-lg border border-stone-200/90 bg-white p-0.5 text-xs xl:inline-flex dark:border-white/[0.08] dark:bg-[#181b21]"
             title="Chỉnh cỡ chữ toàn trang"
           >
             {[
@@ -424,7 +482,35 @@ function AppShell({
             ))}
           </div>
 
-          {/* Global Translation Toggle (Default: OFF / English-first) */}
+          {/* Install App / Backup Button */}
+          <button
+            type="button"
+            onClick={() => setInstallModalOpen(true)}
+            title={
+              pwa.isAppMode
+                ? 'App đang tự lưu tiến độ trên máy — bấm để sao lưu JSON'
+                : 'Lưu Icon App về máy tính hoặc điện thoại để tự lưu tiến độ học'
+            }
+            className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition active:scale-95 ${
+              pwa.isAppMode
+                ? 'border-teal-600/40 bg-teal-50 text-teal-800 hover:bg-teal-100 dark:border-teal-400/40 dark:bg-teal-500/20 dark:text-teal-200'
+                : 'border-[#1e3a5f] bg-[#1e3a5f] text-white hover:bg-[#162d4b] dark:border-teal-600 dark:bg-teal-600 dark:hover:bg-teal-500'
+            }`}
+          >
+            {pwa.isAppMode ? (
+              <>
+                <HardDrive className="h-3.5 w-3.5" />
+                <span className="hidden md:inline">Đã lưu máy</span>
+              </>
+            ) : (
+              <>
+                <Download className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Cài về máy</span>
+              </>
+            )}
+          </button>
+
+          {/* Global Translation Toggle */}
           <button
             type="button"
             onClick={toggleShowVi}
@@ -433,50 +519,56 @@ function AppShell({
                 ? 'Đang hiện dịch tiếng Việt — nhấn để tắt (học tiếng Anh thuần)'
                 : 'Đang tắt dịch tiếng Việt — nhấn để bật dịch hỗ trợ'
             }
-            className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition active:scale-95 sm:min-w-[96px] ${
+            className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition active:scale-95 sm:min-w-[92px] ${
               showVi
                 ? 'border-teal-600 bg-teal-50 text-teal-800 dark:border-teal-400 dark:bg-teal-500/20 dark:text-teal-200'
                 : 'border-stone-200/90 bg-white text-stone-600 hover:border-stone-300 hover:text-stone-900 dark:border-white/[0.08] dark:bg-[#181b21] dark:text-stone-300'
             }`}
           >
             <Languages className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-            <span className="hidden xs:inline sm:inline">
-              {showVi ? 'Dịch: Bật' : 'Dịch: Tắt'}
-            </span>
+            <span className="hidden sm:inline">{showVi ? 'Dịch: Bật' : 'Dịch: Tắt'}</span>
           </button>
 
           {/* Search Trigger */}
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="inline-flex h-9 items-center gap-2 rounded-lg border border-stone-200/90 bg-white px-2.5 text-xs text-stone-600 transition hover:border-stone-300 hover:text-stone-900 active:scale-95 sm:px-3 dark:border-white/[0.08] dark:bg-[#181b21] dark:text-stone-300 dark:hover:border-white/20"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone-200/90 bg-white px-2.5 text-xs text-stone-600 transition hover:border-stone-300 hover:text-stone-900 active:scale-95 dark:border-white/[0.08] dark:bg-[#181b21] dark:text-stone-300 dark:hover:border-white/20"
             aria-label="Tìm kiếm"
+            title="Tìm kiếm (Ctrl+K)"
           >
             <Search className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-            <span className="hidden sm:inline">Tìm bài học...</span>
-            <kbd className="hidden rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-mono text-[10px] text-stone-500 md:inline dark:border-white/10 dark:bg-white/[0.05] dark:text-stone-400">
+            <kbd className="hidden rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-mono text-[10px] text-stone-500 lg:inline dark:border-white/10 dark:bg-white/[0.05] dark:text-stone-400">
               ⌘K
             </kbd>
           </button>
 
           {/* Session XP */}
           <div
-            title="Điểm phiên học hiện tại — tự làm mới khi tải lại trang"
-            className="hidden h-9 items-center gap-1.5 rounded-lg border border-stone-200/80 bg-white px-2.5 text-xs font-semibold text-stone-700 sm:inline-flex dark:border-white/[0.08] dark:bg-[#181b21] dark:text-stone-200"
+            title={
+              pwa.isAppMode
+                ? `Điểm tích lũy đã lưu trên máy · Chuỗi ${progress.streakDays} ngày`
+                : 'Điểm phiên học hiện tại — tự làm mới khi tải lại trang'
+            }
+            className="hidden h-9 items-center gap-1.5 rounded-lg border border-stone-200/80 bg-white px-2.5 text-xs font-semibold text-stone-700 lg:inline-flex dark:border-white/[0.08] dark:bg-[#181b21] dark:text-stone-200"
           >
             <Sparkles className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
             <span>{progress.xp} XP</span>
           </div>
 
-          {/* Instant Reset Session */}
+          {/* Instant Reset */}
           <button
             type="button"
             onClick={handleResetSession}
-            title="Làm mới toàn bộ đáp án & ghi chú trong phiên này"
+            title={
+              pwa.isAppMode
+                ? 'Xóa toàn bộ tiến độ đã lưu trên máy'
+                : 'Làm mới toàn bộ đáp án & ghi chú trong phiên này'
+            }
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone-200/90 bg-white px-2.5 text-xs font-medium text-stone-600 transition hover:border-stone-300 hover:bg-stone-50 hover:text-stone-900 active:scale-95 dark:border-white/[0.08] dark:bg-[#181b21] dark:text-stone-300 dark:hover:bg-white/[0.06]"
+            aria-label="Làm mới"
           >
             <RotateCcw className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-            <span className="hidden md:inline">Làm mới</span>
           </button>
 
           {/* Theme Toggle */}
@@ -499,16 +591,14 @@ function AppShell({
         }`}
         aria-hidden={!mobileDrawerOpen}
       >
-        {/* Backdrop */}
         <div
           onClick={() => setMobileDrawerOpen(false)}
           className={`absolute inset-0 bg-stone-950/50 backdrop-blur-[2px] transition-opacity duration-300 ${
             mobileDrawerOpen ? 'opacity-100' : 'opacity-0'
           }`}
         />
-        {/* Drawer Sheet */}
         <aside
-          className={`absolute top-0 bottom-0 left-0 flex w-[280px] max-w-[85vw] flex-col border-r border-stone-200/90 bg-[#f6f4ef] shadow-2xl transition-transform duration-300 ease-out dark:border-white/[0.08] dark:bg-[#14171c] ${
+          className={`absolute top-0 bottom-0 left-0 flex w-[285px] max-w-[85vw] flex-col border-r border-stone-200/90 bg-[#f6f4ef] shadow-2xl transition-transform duration-300 ease-out dark:border-white/[0.08] dark:bg-[#14171c] ${
             mobileDrawerOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
         >
@@ -542,7 +632,7 @@ function AppShell({
           <div className="h-full w-64 overflow-y-auto px-3 py-5 xl:w-72 xl:px-4">{sidebarContent}</div>
         </aside>
 
-        {/* Main Content Canvas — scales generously on large monitors */}
+        {/* Main Content Canvas */}
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-7 sm:py-8 lg:px-10 xl:px-12 2xl:px-14">
           <div
             key={viewKey}
@@ -601,6 +691,7 @@ function AppShell({
                   onSelectTab={(tab) => navigate({ view: 'unit', unitId: loadedUnit.id, tab })}
                   onToggleLessonComplete={toggleLessonComplete}
                   onRecordScore={recordExerciseScore}
+                  onSaveExerciseDraft={saveExerciseDraft}
                   onSetVocabMastery={setVocabMastery}
                   onToggleBookmark={toggleBookmark}
                   onSaveNote={saveNote}
@@ -633,6 +724,19 @@ function AppShell({
         units={allUnitsData || []}
         onClose={() => setSearchOpen(false)}
         onNavigate={(unitId, tab) => navigate({ view: 'unit', unitId, tab })}
+      />
+
+      {/* Install App & Backup Modal */}
+      <InstallAppModal
+        open={installModalOpen}
+        isAppMode={pwa.isAppMode}
+        platform={pwa.platform}
+        canNativeInstall={pwa.canNativeInstall}
+        justInstalled={pwa.justInstalled}
+        onNativeInstall={pwa.promptNativeInstall}
+        onExportBackup={exportProgress}
+        onImportBackup={importProgress}
+        onClose={() => setInstallModalOpen(false)}
       />
     </div>
   );

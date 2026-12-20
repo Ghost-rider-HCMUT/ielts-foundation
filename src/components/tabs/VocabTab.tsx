@@ -9,7 +9,7 @@ import {
   MessageCircle,
   Volume2,
 } from 'lucide-react';
-import type { UnitData, UserProgress, VocabMastery } from '../../types/curriculum';
+import type { ExerciseDraft, UnitData, UserProgress, VocabMastery } from '../../types/curriculum';
 import { useTranslation } from '../../context/TranslationContext';
 import { ExerciseEngine } from '../ExerciseEngine';
 import { FlashcardDeck } from '../FlashcardDeck';
@@ -21,6 +21,7 @@ interface Props {
   onSetVocabMastery: (id: string, status: VocabMastery) => void;
   onToggleBookmark: (id: string) => void;
   onRecordScore: (id: string, score: number, total: number) => void;
+  onSaveExerciseDraft: (id: string, draft: ExerciseDraft | null) => void;
   onSpeak: (text: string) => void;
 }
 
@@ -30,6 +31,7 @@ export function VocabTab({
   onSetVocabMastery,
   onToggleBookmark,
   onRecordScore,
+  onSaveExerciseDraft,
   onSpeak,
 }: Props) {
   const { showVi } = useTranslation();
@@ -308,6 +310,8 @@ export function VocabTab({
               key={ex.id}
               exerciseSet={ex}
               savedScore={progress.exerciseScores[ex.id]}
+              savedDraft={progress.exerciseDrafts?.[ex.id]}
+              onSaveDraft={onSaveExerciseDraft}
               onComplete={onRecordScore}
             />
           ))}

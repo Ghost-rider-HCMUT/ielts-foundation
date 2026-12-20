@@ -16,6 +16,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import type {
+  ExerciseDraft,
   LessonTab,
   ScriptLine,
   UnitData,
@@ -38,6 +39,7 @@ interface Props {
   onSelectTab: (tab: LessonTab) => void;
   onToggleLessonComplete: (unitId: string, tab: LessonTab) => void;
   onRecordScore: (id: string, score: number, total: number) => void;
+  onSaveExerciseDraft: (id: string, draft: ExerciseDraft | null) => void;
   onSetVocabMastery: (id: string, status: VocabMastery) => void;
   onToggleBookmark: (id: string) => void;
   onSaveNote: (key: string, text: string) => void;
@@ -71,6 +73,7 @@ export function UnitStudio({
   onSelectTab,
   onToggleLessonComplete,
   onRecordScore,
+  onSaveExerciseDraft,
   onSetVocabMastery,
   onToggleBookmark,
   onSaveNote,
@@ -221,7 +224,7 @@ export function UnitStudio({
                 Ghi chú phiên học — Unit {unit.number} ({currentTabMeta.short})
               </span>
               <span className="text-xs text-amber-800/80 dark:text-amber-300/80">
-                Reload sẽ tự xóa
+                Tự lưu khi mở từ Icon App · F5 xóa trên Web
               </span>
             </div>
             <textarea
@@ -247,6 +250,7 @@ export function UnitStudio({
             onSetVocabMastery={onSetVocabMastery}
             onToggleBookmark={onToggleBookmark}
             onRecordScore={onRecordScore}
+            onSaveExerciseDraft={onSaveExerciseDraft}
             onSpeak={speech.speak}
           />
         )}
@@ -255,6 +259,7 @@ export function UnitStudio({
             unit={unit}
             progress={progress}
             onRecordScore={onRecordScore}
+            onSaveExerciseDraft={onSaveExerciseDraft}
             onSpeak={speech.speak}
           />
         )}
@@ -263,6 +268,7 @@ export function UnitStudio({
             unit={unit}
             progress={progress}
             onRecordScore={onRecordScore}
+            onSaveExerciseDraft={onSaveExerciseDraft}
             onSpeak={speech.speak}
           />
         )}
@@ -271,6 +277,7 @@ export function UnitStudio({
             unit={unit}
             progress={progress}
             onRecordScore={onRecordScore}
+            onSaveExerciseDraft={onSaveExerciseDraft}
             speech={speech}
           />
         )}
@@ -279,7 +286,12 @@ export function UnitStudio({
           <WritingTab unit={unit} progress={progress} onSaveDraft={onSaveWritingDraft} />
         )}
         {activeTab === 'review' && (
-          <ReviewTab unit={unit} progress={progress} onRecordScore={onRecordScore} />
+          <ReviewTab
+            unit={unit}
+            progress={progress}
+            onRecordScore={onRecordScore}
+            onSaveExerciseDraft={onSaveExerciseDraft}
+          />
         )}
       </div>
 

@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 
 interface TranslationContextValue {
   showVi: boolean;
@@ -14,26 +14,19 @@ const TranslationContext = createContext<TranslationContextValue>({
 
 export function TranslationProvider({
   children,
-  resetSignal,
+  showVi,
+  onChangeShowVi,
 }: {
   children: ReactNode;
-  resetSignal?: number;
+  showVi: boolean;
+  onChangeShowVi: (v: boolean) => void;
 }) {
-  const [showVi, setShowVi] = useState(false);
-
-  // When session is manually reset, reset back to English-first (no translation)
-  const [lastSignal, setLastSignal] = useState(resetSignal);
-  if (resetSignal !== lastSignal) {
-    setLastSignal(resetSignal);
-    setShowVi(false);
-  }
-
   return (
     <TranslationContext.Provider
       value={{
         showVi,
-        toggleShowVi: () => setShowVi((prev) => !prev),
-        setShowVi,
+        toggleShowVi: () => onChangeShowVi(!showVi),
+        setShowVi: onChangeShowVi,
       }}
     >
       {children}

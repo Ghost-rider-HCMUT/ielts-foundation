@@ -1,0 +1,33 @@
+{
+  "name": "Mindset for IELTS Foundation",
+  "short_name": "Mindset IELTS",
+  "description": "Ứng dụng học tương tác A–Z toàn bộ 10 Units giáo trình Mindset for IELTS Foundation — Tự lưu tiến độ trên máy và học Offline.",
+  "start_url": "./?mode=app",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#faf8f5",
+  "theme_color": "#1e3a5f",
+  "lang": "vi",
+  "categories": ["education", "books"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

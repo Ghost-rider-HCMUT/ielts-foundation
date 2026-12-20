@@ -182,7 +182,7 @@ export function WritingTab({ unit, progress, onSaveDraft }: Props) {
             rows={10}
             value={draft}
             onChange={(e) => onSaveDraft(task.id, e.target.value)}
-            placeholder="Viết bài của bạn tại đây... Mọi nội dung chỉ lưu trong phiên hiện tại và sẽ làm mới khi tải lại trang."
+            placeholder="Viết bài của bạn tại đây... Mở từ Icon App để tự lưu bài viết trên máy, hoặc F5 để làm mới trên Web."
             className="w-full rounded-xl border border-stone-200 bg-[#faf8f5] p-4 text-[15px] leading-relaxed text-stone-900 outline-none focus:border-[#1e3a5f] focus:bg-white focus:ring-2 focus:ring-[#1e3a5f]/15 dark:border-white/10 dark:bg-[#14171c] dark:text-stone-100 dark:focus:border-teal-400"
           />
         </div>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { BookOpen, ChevronDown, Highlighter, Volume2 } from 'lucide-react';
-import type { UnitData, UserProgress } from '../../types/curriculum';
+import type { ExerciseDraft, UnitData, UserProgress } from '../../types/curriculum';
 import { useTranslation } from '../../context/TranslationContext';
 import { ExamTipBox } from '../ExamTipBox';
 import { ExerciseEngine } from '../ExerciseEngine';
@@ -10,10 +10,17 @@ interface Props {
   unit: UnitData;
   progress: UserProgress;
   onRecordScore: (id: string, score: number, total: number) => void;
+  onSaveExerciseDraft: (id: string, draft: ExerciseDraft | null) => void;
   onSpeak: (text: string) => void;
 }
 
-export function ReadingTab({ unit, progress, onRecordScore, onSpeak }: Props) {
+export function ReadingTab({
+  unit,
+  progress,
+  onRecordScore,
+  onSaveExerciseDraft,
+  onSpeak,
+}: Props) {
   const { showVi } = useTranslation();
   const [selectedPassageIdx, setSelectedPassageIdx] = useState(0);
   const [fontSize, setFontSize] = useState<'base' | 'lg' | 'xl'>('lg');
@@ -214,6 +221,8 @@ export function ReadingTab({ unit, progress, onRecordScore, onSpeak }: Props) {
             key={ex.id}
             exerciseSet={ex}
             savedScore={progress.exerciseScores[ex.id]}
+            savedDraft={progress.exerciseDrafts?.[ex.id]}
+            onSaveDraft={onSaveExerciseDraft}
             onComplete={onRecordScore}
           />
         ))}
